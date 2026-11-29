@@ -1,0 +1,4684 @@
+continue meu projeto sem mexer em nada.
+
+index.html:
+
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+
+  <meta name="theme-color" content="#16181b" />
+
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <title>Performance Elite</title>
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'%3E%3Cdefs%3E%3ClinearGradient%20id='a'%20x1='6'%20y1='6'%20x2='44'%20y2='32'%20gradientUnits='userSpaceOnUse'%3E%3Cstop%20offset='0'%20stop-color='%23c6ff00'/%3E%3Cstop%20offset='1'%20stop-color='%237fb800'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width='48'%20height='48'%20rx='11'%20fill='%2316181b'/%3E%3Cpath%20d='M6%208H28C37.5%208%2043%2013%2043%2020C43%2027%2037.5%2032%2028%2032H21L24.5%2024.5H28.5C32.5%2024.5%2035%2022.7%2035%2020C35%2017.3%2032.5%2015.5%2028.5%2015.5H12.5L6%208Z'%20fill='url(%23a)'/%3E%3Cpath%20d='M9%2019H25.5L21.5%2026.5H13.5L9%2019Z'%20fill='%23a3d100'/%3E%3Cpath%20d='M16.5%2024.5H25L18.5%2042H10L16.5%2024.5Z'%20fill='%23c6ff00'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+  <style type="text/tailwindcss">
+
+    @theme {
+
+      --color-graphite-950: #121416;
+
+      --color-graphite-900: #16181b;
+
+      --color-graphite-800: #1e2125;
+
+      --color-graphite-700: #2a2e33;
+
+      --color-graphite-600: #3a3f46;
+
+      --color-neon: #c6ff00;
+
+      --color-neon-dim: #a3d100;
+
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    }
+
+    html, body { background: #121416; -webkit-tap-highlight-color: transparent; }
+
+    [hidden] { display: none !important; }
+
+    .chevron-open { transform: rotate(180deg); }
+
+    #save-feedback[data-kind="success"] { color: #c6ff00; }
+
+    #save-feedback[data-kind="error"] { color: #fca5a5; }
+
+    #save-feedback[data-kind="warning"] { color: #fcd34d; }
+
+    #save-feedback[data-kind="info"] { color: #94a3b8; }
+
+    input[type=number] { appearance: textfield; }
+
+    input[type=number]::-webkit-outer-spin-button,
+
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+    /* Segmented control com pílula deslizante */
+
+    #view-switch {
+
+      position: relative;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: 2px;
+
+      padding: 4px;
+
+      border-radius: 9999px;
+
+      background: #141619;
+
+      border: 1px solid rgba(255,255,255,.07);
+
+      box-shadow: inset 0 1px 3px rgba(0,0,0,.55);
+
+    }
+
+    #view-indicator {
+
+      position: absolute;
+
+      top: 4px;
+
+      bottom: 4px;
+
+      left: 4px;
+
+      border-radius: 9999px;
+
+      background: linear-gradient(180deg, #d6ff3d 0%, #c6ff00 100%);
+
+      box-shadow: 0 0 16px rgba(198,255,0,.35);
+
+      transition: transform .32s cubic-bezier(.4,0,.2,1), width .32s cubic-bezier(.4,0,.2,1);
+
+      pointer-events: none;
+
+    }
+
+    #view-switch button {
+
+      position: relative;
+
+      z-index: 1;
+
+      display: inline-flex;
+
+      align-items: center;
+
+      gap: .5rem;
+
+      padding: .5rem .9rem;
+
+      border-radius: 9999px;
+
+      font-size: .75rem;
+
+      font-weight: 700;
+
+      white-space: nowrap;
+
+      transition: color .2s ease, background-color .2s ease;
+
+    }
+
+    #view-switch button[aria-selected="true"] { color: #121416; }
+
+    #view-switch button[aria-selected="false"] { color: rgba(255,255,255,.6); }
+
+    #view-switch button[aria-selected="false"]:hover {
+
+      color: #fff;
+
+      background: rgba(255,255,255,.06);
+
+    }
+
+    #view-switch button:focus-visible {
+
+      outline: 2px solid #c6ff00;
+
+      outline-offset: 2px;
+
+    }
+
+    #sleep-score-progress,
+
+    #recovery-score-progress { transition: stroke-dashoffset .45s ease, stroke .3s ease, opacity .2s ease; }
+
+    #device-visual {
+
+      background: radial-gradient(ellipse at 52% 45%, #42474c 0%, #2e3237 48%, #1b1e22 100%);
+
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+
+      #device-image { animation: device-reveal .45s ease-out both; }
+
+      #device-details { animation: device-reveal .35s ease-out .08s both; }
+
+    }
+
+    @keyframes device-reveal {
+
+      from { opacity: 0; transform: translateY(7px); }
+
+      to { opacity: 1; transform: translateY(0); }
+
+    }
+
+    .device-battery-led {
+
+      display: block;
+
+      background: #32383f;
+
+      border: 1px solid rgba(255,255,255,.08);
+
+      box-shadow: inset 0 0 4px rgba(0,0,0,.5);
+
+    }
+
+    .device-battery-led.is-on {
+
+      background: #c6ff00;
+
+      border-color: rgba(198,255,0,.6);
+
+      box-shadow: 0 0 8px rgba(198,255,0,.55), 0 0 2px rgba(198,255,0,.9);
+
+    }
+
+    .device-battery-led.is-low { background: #f97316; border-color: rgba(249,115,22,.6); box-shadow: 0 0 8px rgba(249,115,22,.5); }
+
+    .device-battery-led.is-critical { background: #ef4444; border-color: rgba(239,68,68,.6); box-shadow: 0 0 8px rgba(239,68,68,.5); }
+
+    .grid-bg {
+
+      background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+
+      background-size: 24px 24px;
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *, *::before, *::after { transition: none !important; }
+
+    }
+
+  </style>
+
+</head>
+
+<body class="font-sans text-white antialiased min-h-screen bg-graphite-900">
+
+  <!-- Tela de entrada/criação de conta (aparece só no modo nuvem) -->
+
+  <div id="auth-gate" hidden></div>
+
+  <div id="app" class="relative w-full min-h-screen bg-graphite-900" hidden>
+
+    <!-- ============ HEADER ============ -->
+
+    <header id="app-header"
+
+      class="px-5 pt-6 pb-4 md:px-8 lg:px-10 lg:py-5 bg-linear-to-b from-graphite-950 to-graphite-900 lg:bg-none lg:bg-graphite-900/90 lg:backdrop-blur lg:sticky lg:top-0 lg:z-30">
+
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3 lg:gap-6">
+
+        <!-- Marca -->
+
+        <a id="brand-home" href="#inicio" aria-label="Performance Elite - Início" class="flex items-center gap-3 shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-4">
+
+          <svg class="w-10 h-10 lg:w-11 lg:h-11 shrink-0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+
+            <defs>
+
+              <linearGradient id="logo-green-top" x1="6" y1="6" x2="44" y2="32" gradientUnits="userSpaceOnUse">
+
+                <stop offset="0" stop-color="#c6ff00" />
+
+                <stop offset="1" stop-color="#7fb800" />
+
+              </linearGradient>
+
+              <linearGradient id="logo-green-mid" x1="8" y1="20" x2="26" y2="30" gradientUnits="userSpaceOnUse">
+
+                <stop offset="0" stop-color="#a3d100" />
+
+                <stop offset="1" stop-color="#5e8c00" />
+
+              </linearGradient>
+
+              <linearGradient id="logo-green-stem" x1="12" y1="24" x2="22" y2="44" gradientUnits="userSpaceOnUse">
+
+                <stop offset="0" stop-color="#c6ff00" />
+
+                <stop offset="1" stop-color="#6da100" />
+
+              </linearGradient>
+
+            </defs>
+
+            <path d="M6 8H28C37.5 8 43 13 43 20C43 27 37.5 32 28 32H21L24.5 24.5H28.5C32.5 24.5 35 22.7 35 20C35 17.3 32.5 15.5 28.5 15.5H12.5L6 8Z" fill="url(#logo-green-top)" />
+
+            <path d="M9 19H25.5L21.5 26.5H13.5L9 19Z" fill="url(#logo-green-mid)" />
+
+            <path d="M16.5 24.5H25L18.5 42H10L16.5 24.5Z" fill="url(#logo-green-stem)" />
+
+          </svg>
+
+          <h1 class="text-sm lg:text-base font-extrabold uppercase tracking-wider leading-[1.15] text-white">
+
+            Performance<br />Elite
+
+          </h1>
+
+        </a>
+
+        <!-- Status de sincronização (visível apenas no modo nuvem) -->
+
+        <div id="sync-badge" hidden
+
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-graphite-800 border border-white/5 text-[11px] font-medium text-white/55 shrink-0">
+
+          <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-white/30 shrink-0"></span>
+
+          <span id="sync-label">Sincronizando...</span>
+
+        </div>
+
+        <!-- Perfil + menu suspenso -->
+
+        <div id="profile-menu-container" class="relative ml-auto shrink-0 max-w-full">
+
+          <div class="flex items-center gap-1 lg:gap-1.5">
+
+            <button id="athlete-selector" type="button" aria-expanded="false" aria-controls="profile-menu"
+
+              class="flex items-center gap-2.5 lg:gap-3 min-w-0 py-1 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-4 active:scale-[.99] transition">
+
+              <div class="w-10 h-10 lg:w-12 lg:h-12 rounded-full bg-graphite-700 border border-white/10 overflow-hidden flex items-center justify-center text-white/70 shrink-0">
+
+                <img id="header-avatar" alt="" width="96" height="96" class="w-full h-full object-cover" hidden />
+
+                <svg id="header-avatar-icon" class="w-5 h-5 lg:w-7 lg:h-7" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+
+              </div>
+
+              <div class="min-w-0 leading-tight">
+
+                <p class="text-[11px] lg:text-xs text-white/45">Atleta</p>
+
+                <p id="athlete-name" class="text-base lg:text-xl font-extrabold truncate max-w-[9rem] lg:max-w-[14rem]">João</p>
+
+                <p class="text-[11px] lg:text-xs text-white/50 mt-0.5"><span id="athlete-weight">90kg</span> • <span id="athlete-height">186cm</span></p>
+
+              </div>
+
+              <svg id="profile-menu-chevron-mobile" class="w-5 h-5 text-white/45 shrink-0 lg:hidden transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+
+            </button>
+
+            <button id="btn-profile-menu" type="button" aria-label="Abrir menu do perfil"
+
+              aria-expanded="false" aria-controls="profile-menu"
+
+              class="hidden lg:flex items-center justify-center w-8 h-11 rounded-lg text-white/45 hover:text-neon focus-visible:outline-2 focus-visible:outline-neon transition shrink-0">
+
+              <svg id="profile-menu-chevron" class="w-5 h-5 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+
+            </button>
+
+          </div>
+
+            <nav id="profile-menu" aria-label="Navegação do perfil" hidden
+
+            class="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-graphite-800 border border-white/10 shadow-2xl shadow-black/60 z-50 p-1.5 overflow-hidden">
+
+            <a id="nav-sync-desktop" href="#sincronizar"
+
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">
+
+              <svg class="w-5 h-5 shrink-0 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75v10.5m0 0 4.5-4.5m-4.5 4.5-4.5-4.5M4.5 16.5v3.75h15V16.5"/></svg>
+
+              Importar
+
+            </a>
+
+            <a id="nav-settings-desktop" href="#configuracoes"
+
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">
+
+              <svg class="w-5 h-5 shrink-0 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
+
+              Configurações
+
+            </a>
+
+            <a id="nav-home-desktop" href="#inicio" hidden
+
+              class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">
+
+              <svg class="w-5 h-5 shrink-0 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/></svg>
+
+              Início
+
+            </a>
+
+          </nav>
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- ============ CONTEÚDO ============ -->
+
+    <main id="main-content" class="px-5 pt-2 pb-10 md:px-8 lg:px-10 lg:pt-8">
+
+      <div class="max-w-[1600px] mx-auto">
+
+        <section id="performance-panel" aria-label="Painel de performance">
+
+          <div class="mb-4 lg:mb-6 flex flex-wrap items-start justify-between gap-3 lg:gap-6">
+
+            <div>
+
+              <h2 id="performance-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Painel de Performance</h2>
+
+              <p class="text-xs lg:text-sm text-white/40">Análises com base nos dados individuais.</p>
+
+            </div>
+
+            <!-- Segmented control: Resumo / Dados Detalhados -->
+
+            <div id="view-switch" role="tablist" aria-label="Modo de visualização do painel" class="shrink-0">
+
+              <span id="view-indicator" aria-hidden="true"></span>
+
+              <button id="btn-view-summary" type="button" role="tab" data-view="summary"
+
+                aria-selected="true" aria-controls="view-summary">
+
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+
+                Resumo
+
+              </button>
+
+              <button id="btn-view-detailed" type="button" role="tab" data-view="detailed"
+
+                aria-selected="false" aria-controls="view-detailed">
+
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7.5 15l4-4.5 3.2 3 5.3-6"/></svg>
+
+                Dados Detalhados
+
+              </button>
+
+            </div>
+
+          </div>
+
+          <!-- ============ VISÃO: RESUMO ============ -->
+
+          <div id="view-summary" role="tabpanel" aria-labelledby="btn-view-summary" tabindex="0" class="space-y-4 lg:space-y-6 rounded-2xl focus-visible:outline-2 focus-visible:outline-neon">
+
+          <!-- ============ CARD: CONCLUSÕES ============ -->
+
+          <article id="card-conclusions"
+
+            class="rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 xl:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-10">
+
+            <div class="grid grid-cols-3 max-w-md gap-4 lg:gap-8">
+
+              <!-- Recuperação -->
+
+              <div id="conclusion-recovery" class="flex flex-col items-center gap-2.5" title="Recuperação">
+
+                <div id="recovery-score-ring" role="img" aria-label="Recuperação: pontuação indisponível" aria-describedby="recovery-score-description" class="relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28">
+
+                  <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#2a2e33" stroke-width="9"/>
+
+                    <circle id="recovery-score-progress" cx="60" cy="60" r="50" pathLength="100" fill="none" stroke="#22C55E" stroke-width="9" stroke-linecap="round" stroke-dasharray="100 100" stroke-dashoffset="100" style="opacity:0"/>
+
+                  </svg>
+
+                  <span id="recovery-score-value" class="absolute inset-0 flex items-center justify-center text-base md:text-lg lg:text-xl font-extrabold text-white">--</span>
+
+                </div>
+
+                <p class="text-xs lg:text-sm text-white/50">Recuperação</p>
+
+                <span id="recovery-score-description" class="sr-only">Pontuação aguardando dados.</span>
+
+              </div>
+
+              <!-- Sono -->
+
+              <div id="conclusion-sleep" class="flex flex-col items-center gap-2.5" title="Pontuação de Sono">
+
+                <div id="sleep-score-ring" role="img" aria-label="Sono: pontuação indisponível" aria-describedby="sleep-score-description" class="relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28">
+
+                  <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#2a2e33" stroke-width="9"/>
+
+                    <circle id="sleep-score-progress" cx="60" cy="60" r="50" pathLength="100" fill="none" stroke="#c6ff00" stroke-width="9" stroke-linecap="round" stroke-dasharray="100 100" stroke-dashoffset="100" style="opacity:0"/>
+
+                  </svg>
+
+                  <span id="sleep-score-value" class="absolute inset-0 flex items-center justify-center text-base md:text-lg lg:text-xl font-extrabold text-white">--</span>
+
+                </div>
+
+                <p class="text-xs lg:text-sm text-white/50">Sono</p>
+
+                <span id="sleep-score-description" class="sr-only">Pontuação aguardando dados.</span>
+
+              </div>
+
+              <!-- Energia -->
+
+              <div id="conclusion-energy" class="flex flex-col items-center gap-2.5">
+
+                <div class="relative w-20 h-20 md:w-24 md:h-24 lg:w-28 lg:h-28">
+
+                  <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#2a2e33" stroke-width="9"/>
+
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#c6ff00" stroke-width="9" stroke-linecap="round" stroke-dasharray="295.3 314.16"/>
+
+                  </svg>
+
+                  <span class="absolute inset-0 flex items-center justify-center text-base md:text-lg lg:text-xl font-extrabold text-white">94%</span>
+
+                </div>
+
+                <p class="text-xs lg:text-sm text-white/50">Energia</p>
+
+              </div>
+
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 lg:ml-auto lg:w-[22rem] xl:w-[26rem]">
+
+              <article id="metric-vfc" class="aspect-square rounded-2xl bg-graphite-900/70 border border-white/5 p-3 flex flex-col justify-between">
+
+                <p class="text-[11px] lg:text-xs font-semibold tracking-wide text-white/45">VFC</p>
+
+                <p class="text-2xl lg:text-3xl font-black text-neon leading-none"><span id="metric-vfc-value" data-metric="hrv_ms" data-decimals="0">—</span><span class="ml-1 text-xs font-semibold text-white/40">ms</span></p>
+
+              </article>
+
+              <article id="metric-fcr" class="aspect-square rounded-2xl bg-graphite-900/70 border border-white/5 p-3 flex flex-col justify-between">
+
+                <p class="text-[11px] lg:text-xs font-semibold tracking-wide text-white/45">FCR</p>
+
+                <p class="text-2xl lg:text-3xl font-black text-white leading-none"><span id="metric-fcr-value" data-metric="rhr_bpm" data-decimals="0">—</span><span class="ml-1 text-xs font-semibold text-white/40">bpm</span></p>
+
+              </article>
+
+              <article id="metric-sleep-hours" class="aspect-square rounded-2xl bg-graphite-900/70 border border-white/5 p-3 flex flex-col justify-between">
+
+                <p class="text-[11px] lg:text-xs font-semibold tracking-wide text-white/45">Horas Sono</p>
+
+                <p class="text-2xl lg:text-3xl font-black text-white leading-none"><span id="metric-sleep-value" data-metric="sleep_hours" data-decimals="1">—</span><span class="ml-1 text-xs font-semibold text-white/40">h</span></p>
+
+              </article>
+
+            </div>
+
+          </article>
+
+          </div>
+
+          <!-- ============ VISÃO: DADOS DETALHADOS ============ -->
+
+          <div id="view-detailed" role="tabpanel" aria-labelledby="btn-view-detailed" tabindex="0" class="hidden rounded-2xl focus-visible:outline-2 focus-visible:outline-neon">
+
+            <div id="detailed-data-placeholder"
+
+              class="rounded-2xl border border-dashed border-white/10 bg-graphite-800/40 grid-bg min-h-[240px] lg:min-h-[340px] flex flex-col items-center justify-center text-center p-6 lg:p-10">
+
+              <div class="w-12 h-12 rounded-full border border-dashed border-white/15 bg-graphite-800/70 flex items-center justify-center text-white/30 mb-3">
+
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l6 6L21 5"/></svg>
+
+              </div>
+
+              <p class="text-sm lg:text-base font-semibold text-white/50">Dados Detalhados</p>
+
+              <p class="text-xs lg:text-sm text-white/30 mt-1 max-w-[18rem]">Espaço reservado para as métricas detalhadas do atleta.</p>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <section id="settings-panel" aria-labelledby="settings-heading" hidden>
+
+          <div class="mb-5 lg:mb-7">
+
+            <h2 id="settings-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Configurações</h2>
+
+            <p class="text-xs lg:text-sm text-white/40">Gerencie os dados do perfil do atleta.</p>
+
+          </div>
+
+          <article id="card-edit-profile" class="rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 lg:p-8 max-w-3xl">
+
+            <div class="flex items-center gap-2.5">
+
+              <svg class="w-5 h-5 text-neon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.862 4.487Zm0 0L19.5 7.125"/></svg>
+
+              <h3 class="text-sm lg:text-base font-semibold">Editar perfil</h3>
+
+            </div>
+
+            <form id="form-edit-profile" class="mt-6 space-y-6">
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+
+                <div class="relative w-24 h-24 lg:w-28 lg:h-28 shrink-0">
+
+                  <div class="w-full h-full rounded-full bg-graphite-700 border border-white/10 overflow-hidden flex items-center justify-center text-white/40">
+
+                    <img id="avatar-preview" alt="Prévia da foto do atleta" width="112" height="112" class="w-full h-full object-cover" hidden />
+
+                    <svg id="avatar-placeholder" class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+
+                  </div>
+
+                  <button id="btn-change-photo" type="button" aria-label="Trocar foto do perfil" aria-describedby="photo-help"
+
+                    class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-neon text-graphite-950 flex items-center justify-center hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-4 active:scale-95 transition border-2 border-graphite-800">
+
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h4l2-3h4l2 3h4v13H4Z"/><circle cx="12" cy="13" r="4"/></svg>
+
+                  </button>
+
+                  <input id="input-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar foto do perfil" hidden />
+
+                </div>
+
+                <div class="min-w-0">
+
+                  <p class="text-sm font-semibold">Foto do perfil</p>
+
+                  <p id="photo-help" class="text-xs text-white/45 mt-1">Clique na câmera. JPG, PNG ou WebP de até 5 MB.</p>
+
+                  <button id="btn-remove-photo" type="button" class="mt-2.5 text-xs font-medium text-white/55 hover:text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-neon transition">Remover foto</button>
+
+                </div>
+
+              </div>
+
+              <div class="h-px bg-white/5"></div>
+
+              <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
+
+                <label for="input-name" class="block text-xs font-medium text-white/60 mb-1.5">Nome</label>
+
+                <input id="input-name" name="name" type="text" autocomplete="name" maxlength="80" required value="João" placeholder="Nome do atleta" class="w-full bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
+
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
+
+                  <label for="input-weight" class="block text-xs font-medium text-white/60 mb-1.5">Peso (kg)</label>
+
+                  <div class="flex items-baseline gap-2">
+
+                    <input id="input-weight" name="weight" type="number" inputmode="decimal" step="0.1" min="1" max="500" required value="90" class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white outline-none" />
+
+                    <span class="text-sm font-semibold text-neon" aria-hidden="true">kg</span>
+
+                  </div>
+
+                </div>
+
+                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
+
+                  <label for="input-height" class="block text-xs font-medium text-white/60 mb-1.5">Altura (cm)</label>
+
+                  <div class="flex items-baseline gap-2">
+
+                    <input id="input-height" name="height" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="186" class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white outline-none" />
+
+                    <span class="text-sm font-semibold text-neon" aria-hidden="true">cm</span>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+
+                <button id="btn-save-profile" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-neon text-graphite-950 font-extrabold text-sm tracking-wide uppercase hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-4 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
+
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4 4L21 7"/></svg>
+
+                  <span id="save-button-label">Salvar alterações</span>
+
+                </button>
+
+                <a id="btn-cancel-profile" href="#inicio" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-graphite-700 border border-white/5 text-white/70 hover:text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98] transition text-center text-sm font-semibold">Cancelar</a>
+
+              </div>
+
+              <p id="save-feedback" role="status" aria-live="polite" aria-atomic="true" class="text-sm leading-relaxed" hidden></p>
+
+              <p class="text-xs text-white/45 leading-relaxed">Com a conta conectada, o perfil e as metas são sincronizados com a nuvem. Alterações offline aguardam conexão.</p>
+
+            </form>
+
+          </article>
+
+          <!-- ============ CARD: METAS PESSOAIS ============ -->
+
+          <article id="card-personal-goals" class="mt-4 lg:mt-6 rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 lg:p-8 max-w-3xl">
+
+            <div class="flex items-center gap-2.5">
+
+              <svg class="w-5 h-5 text-neon" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+
+              <h3 class="text-sm lg:text-base font-semibold">Metas Pessoais</h3>
+
+            </div>
+
+            <p class="text-xs lg:text-sm text-white/45 mt-1">Defina objetivos para acompanhar sua evolução.</p>
+
+            <form id="form-personal-goals" class="mt-6 space-y-6">
+
+              <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4 max-w-xs">
+
+                <label for="input-sleep-goal" class="block text-xs font-medium text-white/60 mb-1.5">Meta de sono (horas)</label>
+
+                <div class="flex items-baseline gap-2">
+
+                  <input id="input-sleep-goal" name="sleep_goal" type="number" inputmode="decimal" step="0.5" min="0.5" max="24" placeholder="8"
+
+                    class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
+
+                  <span class="text-sm font-semibold text-neon" aria-hidden="true">h</span>
+
+                </div>
+
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+
+                <button id="btn-save-goals" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-neon text-graphite-950 font-extrabold text-sm tracking-wide uppercase hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-4 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
+
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4 4L21 7"/></svg>
+
+                  <span id="save-goals-label">Salvar meta</span>
+
+                </button>
+
+              </div>
+
+              <p id="goals-feedback" role="status" aria-live="polite" aria-atomic="true" class="text-sm leading-relaxed" hidden></p>
+
+            </form>
+
+          </article>
+
+        </section>
+
+        <section id="sync-panel" aria-labelledby="sync-heading" hidden>
+
+          <div class="mb-5 lg:mb-7">
+
+            <h2 id="sync-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Importar Dados</h2>
+
+            <p class="text-xs lg:text-sm text-white/40">Conecte sua pulseira e mantenha as métricas em dia.</p>
+
+          </div>
+
+          <!-- Painel do dispositivo Loop Life (somente visual) -->
+
+          <article id="device-card" aria-labelledby="device-name" class="grid max-w-5xl overflow-hidden rounded-2xl border border-white/5 bg-graphite-800 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+
+            <div id="device-visual" class="grid place-items-center border-b border-white/5 px-8 py-7 sm:border-b-0 sm:border-r sm:py-9">
+
+              <div id="device-image" role="img" aria-label="Pulseira preta de tecido" draggable="false"
+
+                oncontextmenu="return false"
+
+                class="w-full max-w-[10rem] sm:max-w-[13rem] lg:max-w-[17rem] aspect-[586/672] select-none drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
+
+                style="background-image:url('https://cdn.shopify.com/s/files/1/0520/9420/6127/products/WHOOP-Shopify-BANDs-800x800-SuperKnit-Onyx.png?v=1663100153'); background-size:contain; background-position:center; background-repeat:no-repeat;">
+
+              </div>
+
+            </div>
+
+            <div id="device-details" class="min-w-0 p-5 sm:p-6 lg:p-8">
+
+              <div>
+
+                <p class="text-[11px] font-medium uppercase tracking-widest text-white/50">Dispositivo</p>
+
+                <h3 id="device-name" class="mt-1 text-xl font-extrabold leading-tight tracking-tight lg:text-2xl">Loop Life</h3>
+
+                <p id="device-status" class="mt-1.5 flex items-center gap-2 text-xs font-medium text-white/50">
+
+                  <span id="device-status-dot" class="h-1.5 w-1.5 shrink-0 rounded-full bg-white/30" aria-hidden="true"></span>
+
+                  <span id="device-status-text">Não conectado</span>
+
+                </p>
+
+              </div>
+
+              <dl class="mt-5 divide-y divide-white/10 border-y border-white/10 text-sm">
+
+                <div class="flex items-center justify-between gap-3 py-3">
+
+                  <dt class="font-medium text-white/60">Bateria</dt>
+
+                  <dd class="flex items-center gap-2.5">
+
+                    <span id="device-battery-leds" class="inline-flex items-center gap-1.5" role="img" aria-label="Bateria: aguardando leitura">
+
+                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="1"></span>
+
+                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="2"></span>
+
+                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="3"></span>
+
+                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="4"></span>
+
+                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="5"></span>
+
+                    </span>
+
+                  </dd>
+
+                </div>
+
+                <div class="flex items-center justify-between gap-3 py-3">
+
+                  <dt class="font-medium text-white/60">Última sincronização</dt>
+
+                  <dd class="text-right leading-tight">
+
+                    <span id="device-last-sync" class="block font-semibold tabular-nums text-white/40">—</span>
+
+                    <span id="device-last-sync-relative" class="mt-1 block text-[11px] text-white/50">Nenhuma sincronização ainda</span>
+
+                  </dd>
+
+                </div>
+
+              </dl>
+
+              <div class="mt-5 grid gap-2 lg:grid-cols-2">
+
+                <button id="btn-sync-device" type="button" class="rounded-xl bg-neon px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-graphite-950 transition hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-2 active:scale-[.98] disabled:cursor-wait disabled:opacity-50">Sincronizar agora</button>
+
+                <button id="btn-device-settings" type="button" disabled class="cursor-not-allowed rounded-xl border border-white/5 bg-graphite-700 px-4 py-2.5 text-sm font-semibold text-white/40">Gerenciar dispositivo</button>
+
+              </div>
+
+              <p id="ble-feedback" role="status" aria-live="polite" class="mt-3 min-h-[1rem] text-xs leading-relaxed text-white/50"></p>
+
+            </div>
+
+          </article>
+
+          <section id="metrics-history" aria-labelledby="metrics-history-title" class="mt-4 lg:mt-6 max-w-5xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
+
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5">
+
+              <h4 id="metrics-history-title" class="text-sm font-semibold">Histórico</h4>
+
+              <div class="flex items-center gap-3">
+
+                <a id="link-full-history" href="#historico" class="text-[11px] font-semibold text-neon/75 hover:text-neon underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-neon rounded">Histórico completo</a>
+
+                <span id="metrics-history-count" class="text-[11px] text-white/45">0 registros</span>
+
+              </div>
+
+            </div>
+
+            <ul id="metrics-history-list" class="max-h-80 overflow-y-auto divide-y divide-white/5"></ul>
+
+          </section>
+
+          <p id="metrics-feedback" role="status" aria-live="polite" class="mt-4 text-sm leading-relaxed" hidden></p>
+
+          <div class="mt-5 max-w-5xl">
+
+            <a href="#inicio" class="inline-block px-7 py-3.5 rounded-2xl bg-graphite-700 border border-white/5 text-white/70 hover:text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98] transition text-center text-sm font-semibold">Voltar</a>
+
+          </div>
+
+        </section>
+
+        <section id="history-panel" aria-labelledby="history-heading" hidden>
+
+          <div class="mb-5 lg:mb-7 flex flex-wrap items-end justify-between gap-4">
+
+            <div>
+
+              <h2 id="history-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Histórico</h2>
+
+              <p class="text-xs lg:text-sm text-white/40">Todos os dados registrados para este perfil.</p>
+
+            </div>
+
+            <a href="#sincronizar" class="text-xs font-semibold text-neon/80 hover:text-neon underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-neon rounded">Voltar para Importar Dados</a>
+
+          </div>
+
+          <article class="max-w-4xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
+
+            <div class="flex items-center justify-between gap-3 px-4 md:px-6 py-4 border-b border-white/5">
+
+              <h3 class="text-sm font-semibold">Todos os registros</h3>
+
+              <span id="full-history-count" class="text-[11px] text-white/45">0 registros</span>
+
+            </div>
+
+            <ul id="full-history-list" class="max-h-[70vh] overflow-y-auto divide-y divide-white/5"></ul>
+
+          </article>
+
+        </section>
+
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+
+    // Public browser key only. Access to rows remains protected by Supabase RLS.
+
+    window.PERFORMANCE_ELITE_SUPABASE = Object.freeze({
+
+      url: 'https://gvizaofokjttsjdizofz.supabase.co',
+
+      publishableKey: 'sb_publishable_ZipweSr3tT0UUOw0CV8J8g_aVelH3lS'
+
+    });
+
+    window.PerformanceSleep = (function () {
+
+      'use strict';
+
+      function number(value) {
+
+        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+
+        if (typeof value !== 'string' || !value.trim()) return null;
+
+        var text = value.trim().replace(',', '.');
+
+        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+
+        var result = Number(text);
+
+        return Number.isFinite(result) ? result : null;
+
+      }
+
+      function explain(metrics, sleepGoal) {
+
+        var source = metrics || {};
+
+        var hours = number(source.sleep_hours);
+
+        var goal = number(sleepGoal);
+
+        var deep = number(source.deep_sleep);
+
+        var awakenings = number(source.awakenings);
+
+        var sleepHR = number(source.sleep_hr_bpm);
+
+        var restingHR = number(source.rhr_bpm);
+
+        var oxygen = number(source.spo2_avg);
+
+        var missing = [];
+
+        if (goal === null || goal <= 0 || goal > 24) missing.push('meta de sono maior que zero');
+
+        if (hours === null || hours <= 0 || hours > 24) missing.push('horas de sono maiores que zero');
+
+        if (deep === null || deep < 0 || deep > 24) missing.push('horas de sono profundo');
+
+        if (awakenings === null || awakenings < 0 || !Number.isInteger(awakenings)) missing.push('número de despertares');
+
+        if (sleepHR === null || sleepHR <= 0 || sleepHR > 250) missing.push('FC do sono');
+
+        if (restingHR === null || restingHR <= 0 || restingHR > 250) missing.push('FCR');
+
+        if (oxygen === null || oxygen < 0 || oxygen > 100) missing.push('média de oxigenação');
+
+        if (missing.length) return { score: null, pillars: null, reason: 'Para calcular, informe: ' + missing.join(', ') + '.' };
+
+        if (deep > hours) return { score: null, pillars: null, reason: 'O sono profundo não pode superar o total de horas dormidas.' };
+
+        var delta = sleepHR - restingHR;
+
+        var pillars = {
+
+          duration: Math.min(hours / goal, 1) * 40,
+
+          deepSleep: Math.min((deep / hours) / 0.22, 1) * 25,
+
+          stability: Math.max(15 - awakenings * 3, 0),
+
+          // The first penalty starts strictly above +2 bpm; endpoints are inclusive.
+
+          cardiac: delta <= 2 ? 10 : delta <= 5 ? 7 : delta <= 10 ? 4 : 1,
+
+          // Decimal readings from 94 to 95 belong to the middle band until 95.
+
+          oxygen: oxygen >= 95 ? 10 : oxygen >= 92 ? 6 : 2
+
+        };
+
+        var total = pillars.duration + pillars.deepSleep + pillars.stability + pillars.cardiac + pillars.oxygen;
+
+        return { score: Math.max(0, Math.min(100, Math.round(total))), pillars: pillars, reason: '' };
+
+      }
+
+      function calculate(metrics, sleepGoal) {
+
+        return explain(metrics, sleepGoal).score;
+
+      }
+
+      // Pure checks: callable in the console, with no database or storage writes.
+
+      function selfTest() {
+
+        var base = { sleep_hours: 8, deep_sleep: 1.76, awakenings: 0, sleep_hr_bpm: 50, rhr_bpm: 50, spo2_avg: 97 };
+
+        var cases = [
+
+          ['Todos os pilares completos', {}, 8, 100],
+
+          ['Teto de duração e sono profundo', { sleep_hours: 10, deep_sleep: 3 }, 8, 100],
+
+          ['Soma ponderada, arredondamento final', { sleep_hours: 6, deep_sleep: 0.66, awakenings: 2, sleep_hr_bpm: 54, spo2_avg: 93 }, 8, 65],
+
+          ['FC abaixo da base', { sleep_hr_bpm: 45 }, 8, 100],
+
+          ['FC em +2', { sleep_hr_bpm: 52 }, 8, 100],
+
+          ['FC acima de +2', { sleep_hr_bpm: 52.1 }, 8, 97],
+
+          ['FC em +5', { sleep_hr_bpm: 55 }, 8, 97],
+
+          ['FC acima de +5', { sleep_hr_bpm: 55.1 }, 8, 94],
+
+          ['FC em +10', { sleep_hr_bpm: 60 }, 8, 94],
+
+          ['FC acima de +10', { sleep_hr_bpm: 60.1 }, 8, 91],
+
+          ['Oxigenação em 95', { spo2_avg: 95 }, 8, 100],
+
+          ['Oxigenação em 94,9', { spo2_avg: 94.9 }, 8, 96],
+
+          ['Oxigenação em 92', { spo2_avg: 92 }, 8, 96],
+
+          ['Oxigenação abaixo de 92', { spo2_avg: 91.9 }, 8, 92],
+
+          ['Penalidade máxima por despertares', { awakenings: 50 }, 8, 85],
+
+          ['Sono profundo zero é um dado válido', { deep_sleep: 0 }, 8, 75],
+
+          ['Sem meta', {}, null, null],
+
+          ['Meta zero', {}, 0, null],
+
+          ['Sem despertares informados', { awakenings: '' }, 8, null],
+
+          ['Total de sono zero', { sleep_hours: 0, deep_sleep: 0 }, 8, null],
+
+          ['Sono profundo maior que total', { deep_sleep: 9 }, 8, null],
+
+          ['Números com vírgula', { sleep_hours: '8', deep_sleep: '1,76', awakenings: '0', spo2_avg: '97,5' }, '8', 100],
+
+          ['Texto não numérico', { sleep_hours: '8h' }, 8, null],
+
+          ['Valor ausente não vira zero', { spo2_avg: null }, 8, null],
+
+          ['Oxigenação acima de 100', { spo2_avg: 100.1 }, 8, null],
+
+          ['Despertares negativos', { awakenings: -1 }, 8, null],
+
+          ['Despertares fracionários', { awakenings: 1.5 }, 8, null],
+
+          ['Sono profundo negativo', { deep_sleep: -1 }, 8, null],
+
+          ['Limite inferior da escala', { sleep_hours: 0.01, deep_sleep: 0, awakenings: 10, sleep_hr_bpm: 70, spo2_avg: 90 }, 24, 3]
+
+        ];
+
+        return cases.map(function (test) {
+
+          var actual = calculate(Object.assign({}, base, test[1]), test[2]);
+
+          return { test: test[0], expected: test[3], actual: actual, passed: actual === test[3] };
+
+        });
+
+      }
+
+      return Object.freeze({ calculate: calculate, explain: explain, number: number, selfTest: selfTest });
+
+    })();
+
+    /* ==================================================================
+
+       Recuperação (inspirada na metodologia WHOOP, adaptada ao app)
+
+       • Linha de base: registros estritamente dentro dos 30 dias corridos
+
+         anteriores ao dia atual (não é "os 30 últimos registros").
+
+       • Menos de 5 registros nessa janela: usa todo o histórico anterior
+
+         disponível. Com apenas o próprio dia, base provisória e Z = 0.
+
+       • Desvio padrão amostral com piso: 3,0 ms para VFC e 1,0 bpm para FCR.
+
+       • Escala biológica (padrão WHOOP): estar na própria média é SAUDÁVEL,
+
+         não neutro. Base de 80 pontos; cada desvio-padrão desfavorável
+
+          subtrai 15 (1 desvio desfavorável = ~65) e cada desvio favorável
+
+          soma 15, com teto em 100. Fórmula: 80 + (z favorável) × 15.
+
+       • Pesos: VFC 50%, FCR 25%, sleep_% da noite 25%. Componentes
+
+         ausentes são redistribuídos entre os presentes.
+
+       • Zonas: verde 67–100, amarelo 34–66, vermelho 0–33.
+
+       ================================================================== */
+
+    window.PerformanceRecovery = (function () {
+
+      'use strict';
+
+      var WINDOW_DAYS = 30;
+
+      var MIN_WINDOW_RECORDS = 5;
+
+      var DAY_MS = 24 * 60 * 60 * 1000;
+
+      // Ponto de partida saudável: o atleta na própria média habitual.
+
+      var Z_BASE = 80;
+
+      var Z_FACTOR = 15;
+
+      var Z_MIN = 0;
+
+      var Z_MAX = 100;
+
+      var SD_FLOOR = Object.freeze({ hrv: 3.0, rhr: 1.0 });
+
+      var WEIGHTS = Object.freeze({ hrv: 0.5, rhr: 0.25, sleep: 0.25 });
+
+      var ZONES = Object.freeze({
+
+        green:  { label: 'Verde',    color: '#22C55E', min: 67 },
+
+        yellow: { label: 'Amarelo',  color: '#EAB308', min: 34 },
+
+        red:    { label: 'Vermelho', color: '#EF4444', min: 0 }
+
+      });
+
+      function number(value) { return PerformanceSleep.number(value); }
+
+      function clamp(value, min, max) { return Math.min(Math.max(value, min), max); }
+
+      function validHrv(value) { return value !== null && value >= 0 && value <= 500; }
+
+      function validRhr(value) { return value !== null && value >= 20 && value <= 250; }
+
+      function validSleep(value) { return value !== null && value >= 0 && value <= 100; }
+
+      function timestamp(metric) {
+
+        var time = metric && metric.recorded_at ? new Date(metric.recorded_at).getTime() : NaN;
+
+        return Number.isFinite(time) ? time : null;
+
+      }
+
+      function mean(values) {
+
+        return values.reduce(function (sum, value) { return sum + value; }, 0) / values.length;
+
+      }
+
+      // Média, desvio amostral e desvio usado (com piso de segurança).
+
+      // O piso evita que pequenas oscilações explodam o Z-score.
+
+      function stats(values, key) {
+
+        var clean = values.filter(function (value) { return Number.isFinite(value); });
+
+        if (!clean.length) return null;
+
+        var average = mean(clean);
+
+        var variance = 0;
+
+        if (clean.length > 1) {
+
+          variance = clean.reduce(function (sum, value) { return sum + Math.pow(value - average, 2); }, 0) / (clean.length - 1);
+
+        }
+
+        var sd = Math.sqrt(variance);
+
+        var floor = SD_FLOOR[key];
+
+        return {
+
+          n: clean.length,
+
+          mean: average,
+
+          sd: sd,
+
+          sdUsed: floor !== undefined ? Math.max(sd, floor) : sd,
+
+          floored: floor !== undefined && sd < floor
+
+        };
+
+      }
+
+      function zScore(value, baseline) {
+
+        if (!baseline || !Number.isFinite(value) || !(baseline.sdUsed > 0)) return 0;
+
+        return (value - baseline.mean) / baseline.sdUsed;
+
+      }
+
+      // Estar na média (z = 0) é o estado saudável de referência: 80 pontos.
+
+      // Cada desvio-padrão na direção favorável soma 15 (100 no topo);
+
+      // cada desvio na direção desfavorável subtrai 15 (65 com -1 sd).
+
+      // VFC maior é melhor; FCR maior é pior.
+
+      function fromZ(z, higherIsBetter) {
+
+        var favorable = higherIsBetter ? z : -z;
+
+        return clamp(Z_BASE + favorable * Z_FACTOR, Z_MIN, Z_MAX);
+
+      }
+
+      function zoneOf(score) {
+
+        if (!Number.isFinite(score)) return null;
+
+        if (score >= ZONES.green.min) return 'green';
+
+        if (score >= ZONES.yellow.min) return 'yellow';
+
+        return 'red';
+
+      }
+
+      /*
+
+       * Base móvel:
+
+       *  - somente registros anteriores ao dia atual;
+
+       *  - estritamente dentro de 30 dias corridos (mesmo que a janela
+
+       *    contenha lacunas, não busca dados antigos fora dela);
+
+       *  - menos de 5 na janela: usa todo o histórico anterior disponível;
+
+       *  - nenhum anterior: o próprio dia vira base provisória (Z = 0).
+
+       */
+
+      function baselineRecords(history, current) {
+
+        var now = timestamp(current);
+
+        if (now === null) return { records: [], provisional: true, source: 'none', withinWindow: 0 };
+
+        var prior = (history || []).filter(function (m) {
+
+          var time = timestamp(m);
+
+          return m && m.id !== current.id && time !== null && time < now;
+
+        }).sort(function (a, b) { return timestamp(a) - timestamp(b); });
+
+        if (!prior.length) {
+
+          return { records: [current], provisional: true, source: 'current', withinWindow: 0 };
+
+        }
+
+        var recent = prior.filter(function (m) { return now - timestamp(m) <= WINDOW_DAYS * DAY_MS; });
+
+        if (recent.length >= MIN_WINDOW_RECORDS) {
+
+          return { records: recent, provisional: false, source: 'window', withinWindow: recent.length };
+
+        }
+
+        return { records: prior, provisional: false, source: 'fallback', withinWindow: recent.length };
+
+      }
+
+      function explain(history, currentMetric) {
+
+        var current = currentMetric || (history && history[0]) || null;
+
+        if (!current) {
+
+          return { score: null, zone: null, zoneLabel: null, color: null, provisional: true, baselineRecords: 0, baselineSource: 'none', withinWindow: 0, components: null, reason: 'Nenhum registro disponível.' };
+
+        }
+
+        var baseline = baselineRecords(history, current);
+
+        var hrv = number(current.hrv_ms);
+
+        var rhr = number(current.rhr_bpm);
+
+        var sleep = number(current['sleep_%']);
+
+        var components = [];
+
+        if (validHrv(hrv)) {
+
+          var hrvStat = stats(baseline.records.map(function (m) { return number(m.hrv_ms); }).filter(validHrv), 'hrv');
+
+          var hrvZ = baseline.provisional ? 0 : zScore(hrv, hrvStat);
+
+          components.push({ key: 'hrv', label: 'VFC', weight: WEIGHTS.hrv, z: hrvZ, score: fromZ(hrvZ, true), baseline: hrvStat });
+
+        }
+
+        if (validRhr(rhr)) {
+
+          var rhrStat = stats(baseline.records.map(function (m) { return number(m.rhr_bpm); }).filter(validRhr), 'rhr');
+
+          var rhrZ = baseline.provisional ? 0 : zScore(rhr, rhrStat);
+
+          components.push({ key: 'rhr', label: 'FCR', weight: WEIGHTS.rhr, z: rhrZ, score: fromZ(rhrZ, false), baseline: rhrStat });
+
+        }
+
+        if (validSleep(sleep)) {
+
+          components.push({ key: 'sleep', label: 'Sono', weight: WEIGHTS.sleep, z: null, score: sleep, baseline: null });
+
+        }
+
+        if (!components.length) {
+
+          return {
+
+            score: null, zone: null, zoneLabel: null, color: null,
+
+            provisional: baseline.provisional,
+
+            baselineRecords: baseline.provisional ? 0 : baseline.records.length,
+
+            baselineSource: baseline.source, withinWindow: baseline.withinWindow,
+
+            components: null,
+
+            reason: 'Informe VFC, FCR ou uma pontuação de sono para calcular a recuperação.'
+
+          };
+
+        }
+
+        var totalWeight = components.reduce(function (sum, part) { return sum + part.weight; }, 0);
+
+        var raw = components.reduce(function (sum, part) { return sum + part.score * part.weight; }, 0) / totalWeight;
+
+        var score = Math.round(clamp(raw, 0, 100));
+
+        var zone = ZONES[zoneOf(score)];
+
+        var reason = '';
+
+        if (components.length < 3) {
+
+          reason = 'Cálculo parcial: componentes ausentes redistribuídos entre ' + components.map(function (p) { return p.label; }).join(', ') + '.';
+
+        }
+
+        if (baseline.source === 'fallback') {
+
+          reason += (reason ? ' ' : '') + 'Histórico curto: linha de base com todos os ' + baseline.records.length + ' registro(s) anteriores, pois há ' + baseline.withinWindow + ' na janela de 30 dias.';
+
+        }
+
+        if (baseline.provisional) {
+
+          reason += (reason ? ' ' : '') + 'Linha de base provisória: apenas o dia atual; VFC e FCR na média saudável (80 pts) até acumular histórico.';
+
+        }
+
+        return {
+
+          score: score,
+
+          zone: zoneOf(score),
+
+          zoneLabel: zone.label,
+
+          color: zone.color,
+
+          provisional: baseline.provisional,
+
+          baselineRecords: baseline.provisional ? 0 : baseline.records.length,
+
+          baselineSource: baseline.source,
+
+          withinWindow: baseline.withinWindow,
+
+          components: components,
+
+          reason: reason
+
+        };
+
+      }
+
+      function calculate(history, currentMetric) { return explain(history, currentMetric).score; }
+
+      // Verificações puras: não gravam nada. Chame no console.
+
+      function selfTest() {
+
+        var zero = new Date(Date.UTC(2026, 0, 1)).getTime();
+
+        function record(offset, values) {
+
+          return Object.assign({ id: 'r' + offset, recorded_at: new Date(zero + offset * DAY_MS).toISOString() }, values);
+
+        }
+
+        function series(count, offsetFromToday) {
+
+          return Array.from({ length: count }, function (_, i) {
+
+            return record(offsetFromToday + i, { hrv_ms: 50 + (i % 5), rhr_bpm: 50 + (i % 3) });
+
+          });
+
+        }
+
+        var todayOffset = 60;
+
+        var sparse = [record(0, { hrv_ms: 50, rhr_bpm: 52 }), record(1, { hrv_ms: 55, rhr_bpm: 50 }), record(2, { hrv_ms: 48, rhr_bpm: 54 })];
+
+        var today = record(todayOffset, { hrv_ms: 55, rhr_bpm: 51, 'sleep_%': 85 });
+
+        var windowFive = series(5, todayOffset - 7).concat(today);
+
+        var windowFour = series(4, todayOffset - 7).concat(today);
+
+        var longHistory = [];
+
+        for (var j = 0; j < 90; j++) longHistory.push(record(j, { hrv_ms: 50 + (j % 5), rhr_bpm: 50 + (j % 3) }));
+
+        var ancient = [record(0, { hrv_ms: 20, rhr_bpm: 90 }), record(1, { hrv_ms: 25, rhr_bpm: 88 })].concat(series(5, todayOffset - 6)).concat(today);
+
+        var flat = series(10, todayOffset - 10).concat(record(todayOffset, { hrv_ms: 51, rhr_bpm: 51 }));
+
+        // Atleta estável: 6 dias na mesma VFC/FCR e um dia igual, com sono 90.
+
+        var steadyHistory = series(6, todayOffset - 6).map(function (m) { return Object.assign({}, m, { hrv_ms: 50, rhr_bpm: 60 }); });
+
+        var steadyToday = record(todayOffset, { hrv_ms: 50, rhr_bpm: 60, 'sleep_%': 90 });
+
+        var steadyInfo = explain(steadyHistory.concat(steadyToday), steadyToday);
+
+        function floorBaseline() {
+
+          var hrvInfo = explain(flat, flat[flat.length - 1]);
+
+          var hrvPart = hrvInfo.components.find(function (p) { return p.key === 'hrv'; });
+
+          return hrvPart && hrvPart.baseline;
+
+        }
+
+        var tests = [
+
+          ['Sem histórico retorna nulo', explain([], null).score === null],
+
+          ['Um único registro é base provisória', explain([today], today).provisional === true],
+
+          ['Base provisória zera VFC e FCR', explain([today], today).components.every(function (p) { return !p.z; })],
+
+          ['Janela traz só os 30 dias anteriores', explain(longHistory.concat(today), today).baselineRecords === 30],
+
+          ['Lacuna não puxa registros antigos', explain(ancient, today).baselineRecords === 5],
+
+          ['Menos de 5 na janela usa todo o histórico', explain(windowFour, today).baselineRecords === 4],
+
+          ['Fonte de fallback sinalizada', explain(windowFour, today).baselineSource === 'fallback'],
+
+          ['5 na janela usa a janela', explain(windowFive, today).baselineSource === 'window'],
+
+          ['Histórico de 3 dias antigos entra como fallback', explain(sparse.concat(today), today).baselineSource === 'fallback'],
+
+          ['Piso de desvio da VFC é 3,0', floorBaseline() !== null && floorBaseline().sdUsed === 3],
+
+          ['VFC exatamente no piso não gera salto', explain(flat, flat[flat.length - 1]).components[0].z <= 1 / 3 + 1e-9],
+
+          ['Na média habitual vale 80 pontos', fromZ(0, true) === 80 && fromZ(0, false) === 80],
+
+          ['1 desvio favorável vale 95 pontos', fromZ(1, true) === 95],
+
+          ['VFC 1 desvio abaixo = 65 (amarelo)', fromZ(-1, true) === 65 && zoneOf(65) === 'yellow'],
+
+          ['FCR 1 desvio acima = 65 (amarelo)', fromZ(1, false) === 65 && zoneOf(65) === 'yellow'],
+
+          ['Acima da média escala até 100', fromZ(2, true) === 100],
+
+          ['Fundo da escala limitado a 0', fromZ(-10, true) === 0],
+
+          ['Cardio na média + sono 90 = 83 e verde', steadyInfo.score === 83 && steadyInfo.zone === 'green'],
+
+          ['Cardio na média não é mais penalizado', steadyInfo.score > 75],
+
+          ['Zona verde a partir de 67', zoneOf(67) === 'green'],
+
+          ['Zona amarela entre 34 e 66', zoneOf(34) === 'yellow' && zoneOf(66) === 'yellow'],
+
+          ['Zona vermelha até 33', zoneOf(33) === 'red'],
+
+          ['Scores dentro de 0–100', [explain([today], today), explain(windowFive, today), explain(longHistory.concat(today), today)].every(function (s) {
+
+            return Number.isInteger(s.score) && s.score >= 0 && s.score <= 100;
+
+          })]
+
+        ];
+
+        return tests.map(function (test) { return { test: test[0], passed: Boolean(test[1]) }; });
+
+      }
+
+      return Object.freeze({
+
+        calculate: calculate, explain: explain, zoneOf: zoneOf,
+
+        ZONES: ZONES, WEIGHTS: WEIGHTS, WINDOW_DAYS: WINDOW_DAYS,
+
+        MIN_WINDOW_RECORDS: MIN_WINDOW_RECORDS, SD_FLOOR: SD_FLOOR,
+
+        Z_BASE: Z_BASE, Z_FACTOR: Z_FACTOR, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
+
+        selfTest: selfTest
+
+      });
+
+    })();
+
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <script>
+
+    window.PerfData = (function () {
+
+      'use strict';
+
+      const config = window.PERFORMANCE_ELITE_SUPABASE;
+
+      const cloudEnabled = Boolean(config.url && config.publishableKey);
+
+      const mode = cloudEnabled ? 'cloud' : 'local';
+
+      const PROFILE_KEY = 'performance-elite.profile.v1';
+
+      const METRICS_KEY = 'performance-elite.metrics.v1';
+
+      const LOCAL_KEY = 'performance-elite.local.v2';
+
+      const CACHE_PREFIX = 'performance-elite.user.v1.';
+
+      const DEFAULT_PROFILE = { version: 1, name: 'João', weight: 90, height: 186, photo: '', sleep_goal: null };
+
+      const METRIC_FIELDS = [
+
+        { key: 'hrv_ms', label: 'VFC', min: 0, max: 500 },
+
+        { key: 'rhr_bpm', label: 'FCR', min: 20, max: 250 },
+
+        { key: 'sleep_hours', label: 'Horas de sono', min: 0, max: 24 },
+
+        { key: 'recovery_pct', label: 'Recuperação', min: 0, max: 100 },
+
+        { key: 'energy_pct', label: 'Energia', min: 0, max: 100 },
+
+        { key: 'awakenings', label: 'Despertares', min: 0, max: 50, integer: true },
+
+        { key: 'deep_sleep', label: 'Sono profundo', min: 0, max: 24 },
+
+        { key: 'sleep_hr_bpm', label: 'FC do sono', min: 20, max: 250 },
+
+        { key: 'spo2_avg', label: 'Oxigenação', min: 50, max: 100 }
+
+      ];
+
+      const number = PerformanceSleep.number;
+
+      const listeners = { auth: [], sync: [], change: [] };
+
+      let client = null;
+
+      let session = null;
+
+      let epoch = 0;
+
+      let ready = false;
+
+      let bootPromise = null;
+
+      let queue = Promise.resolve();
+
+      let syncTask = null;
+
+      let syncState = 'idle';
+
+      let lastError = '';
+
+      let memory = emptyData();
+
+      function emit(type, payload) {
+
+        listeners[type].forEach(function (listener) {
+
+          try { listener(payload); } catch (error) { console.error('[Performance Elite]', error); }
+
+        });
+
+      }
+
+      function setSync(status, error = '') {
+
+        syncState = status;
+
+        lastError = error;
+
+        emit('sync', { status: status, error: error });
+
+      }
+
+      function storageRead(key) {
+
+        try { return JSON.parse(localStorage.getItem(key) || 'null'); }
+
+        catch (error) { return null; }
+
+      }
+
+      function storageWrite(key, value) {
+
+        try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+
+        catch (error) { return false; }
+
+      }
+
+      function normalProfile(value) {
+
+        const p = value || {};
+
+        const weight = number(p.weight);
+
+        const height = number(p.height);
+
+        const goal = number(p.sleep_goal);
+
+        return {
+
+          version: 1,
+
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 80) : DEFAULT_PROFILE.name,
+
+          weight: weight !== null && weight >= 1 && weight <= 500 ? weight : DEFAULT_PROFILE.weight,
+
+          height: height !== null && height >= 30 && height <= 300 ? height : DEFAULT_PROFILE.height,
+
+          photo: typeof p.photo === 'string' && p.photo.length <= 800000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(p.photo) ? p.photo : '',
+
+          sleep_goal: goal !== null && goal > 0 && goal <= 24 ? goal : null
+
+        };
+
+      }
+
+      function emptyData() {
+
+        return { profile: normalProfile(null), metrics: [], pendingProfile: false, pendingMetrics: [] };
+
+      }
+
+      function makeId() {
+
+        if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+
+        const bytes = new Uint8Array(16);
+
+        window.crypto.getRandomValues(bytes);
+
+        bytes[6] = (bytes[6] & 15) | 64;
+
+        bytes[8] = (bytes[8] & 63) | 128;
+
+        const hex = Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+
+        return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+
+      }
+
+      function validId(id) { return typeof id === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id); }
+
+      function savedScore(value) {
+
+        const score = number(value);
+
+        return score !== null && Number.isInteger(score) && score >= 0 && score <= 100 ? score : null;
+
+      }
+
+      // Remove apenas linhas marcadas pela antiga simulação demonstrativa.
+
+      function isLegacyDemoMetric(row) {
+
+        return Boolean(row && typeof row.notes === 'string' && /^SIMULACAO:/i.test(row.notes));
+
+      }
+
+      function normalMetric(row) {
+
+        if (!row || typeof row !== 'object') return null;
+
+        const date = new Date(row.recorded_at || row.updated_at || row.date || row.recorded_on || '');
+
+        if (Number.isNaN(date.getTime())) return null;
+
+        const m = {
+
+          id: validId(row.id) ? row.id : makeId(),
+
+          recorded_at: date.toISOString(), date: date.toISOString(),
+
+          recorded_on: localDayKey(date),
+
+          'sleep_%': savedScore(row['sleep_%'])
+
+        };
+
+        METRIC_FIELDS.forEach(function (field) {
+
+          const n = number(row[field.key]);
+
+          m[field.key] = n !== null && n >= field.min && n <= field.max && (!field.integer || Number.isInteger(n)) ? n : null;
+
+        });
+
+        return m;
+
+      }
+
+      function byNewest(a, b) { return b.recorded_at.localeCompare(a.recorded_at) || b.id.localeCompare(a.id); }
+
+      // Calendar day in the device timezone, so "today" matches what the athlete expects.
+
+      function localDayKey(value) {
+
+        const date = value instanceof Date ? value : new Date(value);
+
+        if (Number.isNaN(date.getTime())) return null;
+
+        return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+
+      }
+
+      function metricDayKey(metric) {
+
+        return metric ? localDayKey(metric.recorded_at) : null;
+
+      }
+
+      function findMetricByDay(day) {
+
+        if (!day) return null;
+
+        return memory.metrics.find(function (m) { return metricDayKey(m) === day; }) || null;
+
+      }
+
+      function loadData(userId) {
+
+        let raw = storageRead(userId ? CACHE_PREFIX + userId : LOCAL_KEY);
+
+        if (!raw && !userId) raw = { profile: storageRead(PROFILE_KEY), metrics: storageRead(METRICS_KEY) || [] };
+
+        raw = raw || {};
+
+        const sourceMetrics = Array.isArray(raw.metrics) ? raw.metrics : [];
+
+        const demoIds = new Set(sourceMetrics.filter(isLegacyDemoMetric).map(function (row) { return row.id; }));
+
+        const metrics = sourceMetrics.filter(function (row) { return !isLegacyDemoMetric(row); })
+
+          .map(normalMetric).filter(Boolean).sort(byNewest);
+
+        const pending = new Set();
+
+        (Array.isArray(raw.pendingMetrics) ? raw.pendingMetrics : []).forEach(function (id) {
+
+          if (validId(id) && !demoIds.has(id)) pending.add(id);
+
+          else metrics.forEach(function (m) { if (m.recorded_on === id) pending.add(m.id); });
+
+        });
+
+        const data = { profile: normalProfile(raw.profile), metrics: metrics, pendingProfile: Boolean(raw.pendingProfile), pendingMetrics: Array.from(pending) };
+
+        // Keep generated IDs stable when upgrading an older local cache.
+
+        storageWrite(userId ? CACHE_PREFIX + userId : LOCAL_KEY, data);
+
+        return data;
+
+      }
+
+      function context() { return { id: session && session.user ? session.user.id : null, epoch: epoch }; }
+
+      function isCurrent(ctx) { return ctx.epoch === epoch && ctx.id === (session && session.user ? session.user.id : null); }
+
+      function assertCurrent(ctx) {
+
+        if (!isCurrent(ctx)) throw new Error('A conta mudou. Entre novamente antes de salvar.');
+
+      }
+
+      function requireUser(ctx) {
+
+        assertCurrent(ctx);
+
+        if (cloudEnabled && (!client || !ctx.id)) throw new Error('Entre na sua conta para salvar na nuvem.');
+
+      }
+
+      function persist(ctx) {
+
+        if (!isCurrent(ctx)) return false;
+
+        return storageWrite(cloudEnabled ? CACHE_PREFIX + ctx.id : LOCAL_KEY, memory);
+
+      }
+
+      function enqueue(operation) {
+
+        const task = queue.then(operation);
+
+        queue = task.catch(function () {});
+
+        return task;
+
+      }
+
+      function errorMessage(error) {
+
+        const message = error && error.message ? error.message : 'Falha inesperada. Tente novamente.';
+
+        if (/Invalid login credentials/i.test(message)) return 'E-mail ou senha incorretos.';
+
+        if (/Email not confirmed/i.test(message)) return 'Confirme seu e-mail antes de entrar.';
+
+        if (/Failed to fetch|NetworkError|Load failed/i.test(message)) return 'Sem conexão com a nuvem. Verifique sua internet.';
+
+        return message;
+
+      }
+
+      function notifyData() {
+
+        emit('change', { kind: 'profile', data: getProfile() });
+
+        emit('change', { kind: 'metrics', data: getLatestMetrics() });
+
+      }
+
+      function getProfile() { return Object.assign({}, memory.profile); }
+
+      function getMetricsHistory(limit) {
+
+        const list = memory.metrics.slice().sort(byNewest);
+
+        return (typeof limit === 'number' ? list.slice(0, limit) : list).map(function (m) { return Object.assign({}, m); });
+
+      }
+
+      function getLatestMetrics() { return getMetricsHistory(1)[0] || null; }
+
+      function getLatestSleepMetrics() {
+
+        return getMetricsHistory().find(function (m) {
+
+          return savedScore(m['sleep_%']) !== null || ['sleep_hours', 'deep_sleep', 'awakenings', 'sleep_hr_bpm', 'spo2_avg'].some(function (key) { return m[key] !== null; });
+
+        }) || null;
+
+      }
+
+      // Painel principal: estritamente o registro de hoje, jamais o de ontem.
+
+      function getTodayMetrics() {
+
+        var today = localDayKey(new Date());
+
+        return getMetricsHistory().find(function (m) { return m.recorded_on === today; }) || null;
+
+      }
+
+      function metricPayload(m, userId) {
+
+        const row = {
+
+          id: m.id, user_id: userId, recorded_on: m.recorded_on,
+
+          recorded_at: m.recorded_at, updated_at: m.recorded_at,
+
+          'sleep_%': savedScore(m['sleep_%'])
+
+        };
+
+        METRIC_FIELDS.forEach(function (field) { row[field.key] = m[field.key]; });
+
+        return row;
+
+      }
+
+      function profilePayload(p, userId) {
+
+        return { id: userId, name: p.name, weight: p.weight, height: p.height, photo: p.photo, sleep_goal: p.sleep_goal, updated_at: new Date().toISOString() };
+
+      }
+
+      async function fillMissingSleepScores(ctx) {
+
+        let changed = false;
+
+        try {
+
+          for (const metric of memory.metrics) {
+
+            assertCurrent(ctx);
+
+            // Saved scores are historical snapshots. Never recalculate them after a goal change.
+
+            if (savedScore(metric['sleep_%']) !== null) continue;
+
+            const score = PerformanceSleep.calculate(metric, memory.profile.sleep_goal);
+
+            if (score === null) continue;
+
+            if (cloudEnabled) {
+
+              const result = await client.from('metrics').update({ 'sleep_%': score })
+
+                .eq('user_id', ctx.id).eq('id', metric.id).is('sleep_%', null).select('id').maybeSingle();
+
+              assertCurrent(ctx);
+
+              if (result.error) throw result.error;
+
+              if (!result.data) {
+
+                // Another device may have filled this score while this page was open.
+
+                const current = await client.from('metrics').select('*').eq('user_id', ctx.id).eq('id', metric.id).maybeSingle();
+
+                assertCurrent(ctx);
+
+                if (current.error) throw current.error;
+
+                const remoteScore = current.data ? savedScore(current.data['sleep_%']) : null;
+
+                if (remoteScore !== null) { metric['sleep_%'] = remoteScore; changed = true; }
+
+                continue;
+
+              }
+
+            }
+
+            metric['sleep_%'] = score;
+
+            changed = true;
+
+          }
+
+        } finally {
+
+          if (changed && isCurrent(ctx)) {
+
+            persist(ctx);
+
+            emit('change', { kind: 'metrics', data: getLatestMetrics() });
+
+          }
+
+        }
+
+      }
+
+      async function flushPending(ctx) {
+
+        requireUser(ctx);
+
+        if (memory.pendingProfile) {
+
+          const result = await client.from('profiles').upsert(profilePayload(memory.profile, ctx.id), { onConflict: 'id' });
+
+          assertCurrent(ctx);
+
+          if (result.error) throw result.error;
+
+          memory.pendingProfile = false;
+
+          persist(ctx);
+
+        }
+
+        const ids = memory.pendingMetrics.slice();
+
+        const rows = memory.metrics.filter(function (m) { return ids.includes(m.id); }).map(function (m) { return metricPayload(m, ctx.id); });
+
+        if (rows.length) {
+
+          // Last-write-wins: records are editable now, so pending edits must reach the cloud.
+
+          const result = await client.from('metrics').upsert(rows, { onConflict: 'id' });
+
+          assertCurrent(ctx);
+
+          if (result.error) throw result.error;
+
+        }
+
+        memory.pendingMetrics = memory.pendingMetrics.filter(function (id) { return !ids.includes(id); });
+
+        persist(ctx);
+
+      }
+
+      function syncNow() {
+
+        if (syncTask) return syncTask;
+
+        const ctx = context();
+
+        const task = enqueue(async function () {
+
+          try {
+
+            requireUser(ctx);
+
+            if (!cloudEnabled) {
+
+              await fillMissingSleepScores(ctx);
+
+              setSync('offline');
+
+              return { ok: true, scope: 'local' };
+
+            }
+
+            setSync('syncing');
+
+            await flushPending(ctx);
+
+            const p = await client.from('profiles').select('*').eq('id', ctx.id).maybeSingle();
+
+            assertCurrent(ctx);
+
+            if (p.error) throw p.error;
+
+            if (p.data) memory.profile = normalProfile(p.data);
+
+            const all = [];
+
+            for (let offset = 0; ; offset += 1000) {
+
+              const result = await client.from('metrics').select('*').eq('user_id', ctx.id)
+
+                .order('recorded_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 999);
+
+              assertCurrent(ctx);
+
+              if (result.error) throw result.error;
+
+              all.push(...(result.data || []));
+
+              if (!result.data || result.data.length < 1000) break;
+
+            }
+
+            // Apaga da nuvem apenas linhas sintéticas claramente marcadas pela
+
+            // antiga ferramenta. Não deduz dados de demonstração pelos valores.
+
+            let metricsRows = all;
+
+            const demoRows = all.filter(isLegacyDemoMetric).filter(function (row) { return validId(row.id); });
+
+            if (demoRows.length) {
+
+              const demoIds = demoRows.map(function (row) { return row.id; });
+
+              const cleanup = await client.from('metrics').delete().eq('user_id', ctx.id).in('id', demoIds);
+
+              assertCurrent(ctx);
+
+              if (cleanup.error) throw cleanup.error;
+
+              metricsRows = all.filter(function (row) { return demoIds.indexOf(row.id) === -1; });
+
+              memory.pendingMetrics = memory.pendingMetrics.filter(function (id) { return demoIds.indexOf(id) === -1; });
+
+            }
+
+            memory.metrics = metricsRows.map(normalMetric).filter(Boolean).sort(byNewest);
+
+            persist(ctx);
+
+            notifyData();
+
+            // Complete older rows with no score once, using the currently saved goal.
+
+            await fillMissingSleepScores(ctx);
+
+            setSync('synced');
+
+            return { ok: true, scope: 'cloud' };
+
+          } catch (error) {
+
+            if (isCurrent(ctx)) setSync('error', errorMessage(error));
+
+            return { ok: false, error: errorMessage(error) };
+
+          }
+
+        });
+
+        syncTask = task;
+
+        task.finally(function () { if (syncTask === task) syncTask = null; });
+
+        return task;
+
+      }
+
+      function saveMetrics(values, dateTime) {
+
+        const ctx = context();
+
+        const raw = Object.assign({}, values);
+
+        const time = dateTime || new Date().toISOString();
+
+        return enqueue(async function () {
+
+          let cached = false;
+
+          let metric = null;
+
+          let previous = memory;
+
+          let scoreInfo = null;
+
+          let recoveryInfo = null;
+
+          let wasEditing = false;
+
+          try {
+
+            requireUser(ctx);
+
+            const date = new Date(time);
+
+            if (Number.isNaN(date.getTime())) throw new Error('Data do registro inválida.');
+
+            // One record per calendar day: saving again updates that day's record.
+
+            const existing = findMetricByDay(localDayKey(date));
+
+            wasEditing = Boolean(existing);
+
+            const row = existing
+
+              ? { id: existing.id, recorded_at: existing.recorded_at }
+
+              : { id: makeId(), recorded_at: date.toISOString() };
+
+            let hasValue = false;
+
+            METRIC_FIELDS.forEach(function (field) {
+
+              const value = raw[field.key];
+
+              const empty = value === null || value === undefined || (typeof value === 'string' && !value.trim());
+
+              const n = empty ? null : number(value);
+
+              if (!empty && (n === null || n < field.min || n > field.max || (field.integer && !Number.isInteger(n)))) {
+
+                throw new Error('Confira o campo ' + field.label + '.');
+
+              }
+
+              row[field.key] = n;
+
+              if (n !== null) hasValue = true;
+
+            });
+
+            if (!hasValue) throw new Error('Preencha pelo menos uma métrica.');
+
+            if (row.deep_sleep !== null && row.sleep_hours !== null && row.deep_sleep > row.sleep_hours) {
+
+              throw new Error('O sono profundo não pode superar o total de horas dormidas.');
+
+            }
+
+            scoreInfo = PerformanceSleep.explain(row, memory.profile.sleep_goal);
+
+            row['sleep_%'] = scoreInfo.score;
+
+            // Recuperação usa a janela de 30 dias anterior ao dia (ou o próprio
+
+            // registro, quando ainda não há histórico) e o sono já calculado.
+
+            // O resultado é gravado como snapshot definitivo deste registro.
+
+            recoveryInfo = PerformanceRecovery.explain(memory.metrics, row);
+
+            // Snapshot definitivo: null quando nenhum componente pôde ser calculado.
+
+            row.recovery_pct = recoveryInfo.score;
+
+            metric = normalMetric(row);
+
+            previous = memory;
+
+            memory = Object.assign({}, memory, {
+
+              metrics: (wasEditing
+
+                ? memory.metrics.map(function (m) { return m.id === metric.id ? metric : m; })
+
+                : [metric].concat(memory.metrics)).slice().sort(byNewest),
+
+              // Novos registros E edições ficam pendentes até a nuvem confirmar.
+
+              pendingMetrics: cloudEnabled && memory.pendingMetrics.indexOf(metric.id) === -1
+
+                ? memory.pendingMetrics.concat(metric.id)
+
+                : memory.pendingMetrics
+
+            });
+
+            cached = persist(ctx);
+
+            if (!cloudEnabled && !cached) throw new Error('O navegador não conseguiu salvar os dados. Verifique o espaço e as permissões de armazenamento.');
+
+            if (cached) emit('change', { kind: 'metrics', data: metric });
+
+            if (cloudEnabled) {
+
+              setSync('syncing');
+
+              const result = await client.from('metrics').upsert(metricPayload(metric, ctx.id), { onConflict: 'id' });
+
+              assertCurrent(ctx);
+
+              if (result.error) throw result.error;
+
+              memory.pendingMetrics = memory.pendingMetrics.filter(function (id) { return id !== metric.id; });
+
+              persist(ctx);
+
+            }
+
+            setSync(cloudEnabled ? 'synced' : 'offline');
+
+            emit('change', { kind: 'metrics', data: metric });
+
+            return { ok: true, scope: mode, data: Object.assign({}, metric), sleepScore: scoreInfo, recoveryScore: recoveryInfo, edited: wasEditing };
+
+          } catch (error) {
+
+            if (!isCurrent(ctx)) return { ok: false, error: 'A conta mudou durante o envio.' };
+
+            setSync('error', errorMessage(error));
+
+            if (metric && cached && cloudEnabled) return { ok: true, scope: 'local', data: metric, sleepScore: scoreInfo, recoveryScore: recoveryInfo, warning: 'Salvo neste dispositivo, pendente na nuvem: ' + errorMessage(error) };
+
+            if (metric) { memory = previous; notifyData(); }
+
+            return { ok: false, error: errorMessage(error) };
+
+          }
+
+        });
+
+      }
+
+      function saveProfile(patch) {
+
+        const ctx = context();
+
+        const raw = Object.assign({}, patch);
+
+        return enqueue(async function () {
+
+          let cached = false;
+
+          let changed = false;
+
+          const previous = memory;
+
+          try {
+
+            requireUser(ctx);
+
+            const combined = Object.assign({}, memory.profile, raw);
+
+            if (typeof combined.name !== 'string' || !combined.name.trim() || combined.name.trim().length > 80) throw new Error('Informe um nome válido.');
+
+            if (number(combined.weight) === null || number(combined.weight) < 1 || number(combined.weight) > 500) throw new Error('Peso inválido.');
+
+            if (number(combined.height) === null || number(combined.height) < 30 || number(combined.height) > 300) throw new Error('Altura inválida.');
+
+            const goal = number(combined.sleep_goal);
+
+            if (combined.sleep_goal !== null && combined.sleep_goal !== '' && (goal === null || goal <= 0 || goal > 24)) throw new Error('A meta de sono deve ser maior que zero e de até 24 horas.');
+
+            const next = normalProfile(combined);
+
+            memory = Object.assign({}, memory, { profile: next, pendingProfile: cloudEnabled });
+
+            changed = true;
+
+            cached = persist(ctx);
+
+            if (!cloudEnabled && !cached) throw new Error('Não foi possível salvar no navegador. Confira o armazenamento local.');
+
+            if (cloudEnabled) {
+
+              setSync('syncing');
+
+              const result = await client.from('profiles').upsert(profilePayload(next, ctx.id), { onConflict: 'id' });
+
+              assertCurrent(ctx);
+
+              if (result.error) throw result.error;
+
+              memory.pendingProfile = false;
+
+              persist(ctx);
+
+            }
+
+            emit('change', { kind: 'profile', data: getProfile() });
+
+            setSync(cloudEnabled ? 'synced' : 'offline');
+
+            window.setTimeout(syncNow, 0);
+
+            return { ok: true, scope: mode };
+
+          } catch (error) {
+
+            if (!isCurrent(ctx)) return { ok: false, error: 'A conta mudou durante o envio.' };
+
+            setSync('error', errorMessage(error));
+
+            if (changed && cached && cloudEnabled) {
+
+              emit('change', { kind: 'profile', data: getProfile() });
+
+              return { ok: true, scope: 'local', warning: 'Salvo neste dispositivo, pendente na nuvem: ' + errorMessage(error) };
+
+            }
+
+            if (changed) memory = previous;
+
+            return { ok: false, error: errorMessage(error) };
+
+          }
+
+        });
+
+      }
+
+      function deleteMetrics(id) {
+
+        const ctx = context();
+
+        return enqueue(async function () {
+
+          try {
+
+            requireUser(ctx);
+
+            if (!validId(id) || !memory.metrics.some(function (m) { return m.id === id; })) throw new Error('Registro não encontrado.');
+
+            if (cloudEnabled) {
+
+              const result = await client.from('metrics').delete().eq('user_id', ctx.id).eq('id', id);
+
+              assertCurrent(ctx);
+
+              if (result.error) throw result.error;
+
+            }
+
+            const before = memory;
+
+            memory = Object.assign({}, memory, {
+
+              metrics: memory.metrics.filter(function (m) { return m.id !== id; }),
+
+              pendingMetrics: memory.pendingMetrics.filter(function (pendingId) { return pendingId !== id; })
+
+            });
+
+            if (!persist(ctx) && !cloudEnabled) { memory = before; throw new Error('Não foi possível atualizar o histórico local.'); }
+
+            emit('change', { kind: 'metrics', data: getLatestMetrics() });
+
+            return { ok: true };
+
+          } catch (error) { return { ok: false, error: errorMessage(error) }; }
+
+        });
+
+      }
+
+      function adoptSession(next) {
+
+        const previousId = session && session.user ? session.user.id : null;
+
+        const nextId = next && next.user ? next.user.id : null;
+
+        session = next;
+
+        if (previousId !== nextId) {
+
+          epoch += 1;
+
+          syncTask = null;
+
+          memory = nextId ? loadData(nextId) : emptyData();
+
+          const block = document.getElementById('account-block');
+
+          if (block) block.remove();
+
+          emit('auth', { user: session ? session.user : null, mode: mode });
+
+          notifyData();
+
+          return true;
+
+        }
+
+        return false;
+
+      }
+
+      async function signIn(email, password) {
+
+        try {
+
+          if (!client) throw new Error('Conexão com o Supabase indisponível. Recarregue a página.');
+
+          const result = await client.auth.signInWithPassword({ email: email.trim(), password: password });
+
+          if (result.error) throw result.error;
+
+          return { ok: true, data: result.data };
+
+        } catch (error) { return { ok: false, error: errorMessage(error) }; }
+
+      }
+
+      async function signUp(email, password) {
+
+        try {
+
+          if (!client) throw new Error('Conexão com o Supabase indisponível.');
+
+          const redirect = new URL('index.html', location.href);
+
+          redirect.hash = '';
+
+          redirect.search = '';
+
+          const result = await client.auth.signUp({ email: email.trim(), password: password, options: { emailRedirectTo: redirect.href } });
+
+          if (result.error) throw result.error;
+
+          return { ok: true, data: result.data };
+
+        } catch (error) { return { ok: false, error: errorMessage(error) }; }
+
+      }
+
+      async function signOut() {
+
+        try {
+
+          if (!client) throw new Error('Conexão indisponível.');
+
+          const result = await client.auth.signOut();
+
+          if (result.error) throw result.error;
+
+          adoptSession(null);
+
+          setSync('idle');
+
+          return { ok: true };
+
+        } catch (error) { return { ok: false, error: errorMessage(error) }; }
+
+      }
+
+      function mountAuth(container) {
+
+        container.innerHTML = '<div class="min-h-screen flex items-center justify-center px-5 py-10"><div class="w-full max-w-sm">' +
+
+          '<div class="flex justify-center mb-4"><svg class="w-14 h-14" viewBox="0 0 48 48" fill="none" role="img" aria-label="Logo Performance Elite">' +
+
+            '<defs>' +
+
+              '<linearGradient id="auth-logo-green-top" x1="6" y1="6" x2="44" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c6ff00"/><stop offset="1" stop-color="#7fb800"/></linearGradient>' +
+
+              '<linearGradient id="auth-logo-green-mid" x1="8" y1="20" x2="26" y2="30" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#a3d100"/><stop offset="1" stop-color="#5e8c00"/></linearGradient>' +
+
+              '<linearGradient id="auth-logo-green-stem" x1="12" y1="24" x2="22" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#c6ff00"/><stop offset="1" stop-color="#6da100"/></linearGradient>' +
+
+            '</defs>' +
+
+            '<path d="M6 8H28C37.5 8 43 13 43 20C43 27 37.5 32 28 32H21L24.5 24.5H28.5C32.5 24.5 35 22.7 35 20C35 17.3 32.5 15.5 28.5 15.5H12.5L6 8Z" fill="url(#auth-logo-green-top)"/>' +
+
+            '<path d="M9 19H25.5L21.5 26.5H13.5L9 19Z" fill="url(#auth-logo-green-mid)"/>' +
+
+            '<path d="M16.5 24.5H25L18.5 42H10L16.5 24.5Z" fill="url(#auth-logo-green-stem)"/>' +
+
+          '</svg></div>' +
+
+          '<h1 class="text-lg font-extrabold uppercase tracking-wider text-center text-neon">Performance Elite</h1>' +
+
+          '<p class="text-sm text-white/50 text-center mt-2 mb-7">Acesse seu perfil e suas métricas em qualquer dispositivo.</p>' +
+
+          '<form id="auth-form" class="space-y-4"><div><label for="auth-email" class="block text-xs text-white/60 mb-2">E-mail</label><input id="auth-email" type="email" autocomplete="email" required class="w-full rounded-xl bg-graphite-800 border border-white/10 p-3 outline-none focus:border-neon" /></div>' +
+
+          '<div><label for="auth-password" class="block text-xs text-white/60 mb-2">Senha</label><input id="auth-password" type="password" autocomplete="current-password" minlength="6" required class="w-full rounded-xl bg-graphite-800 border border-white/10 p-3 outline-none focus:border-neon" /></div>' +
+
+          '<p id="auth-message" role="status" class="text-sm text-white/60" hidden></p><button id="auth-submit" class="w-full rounded-xl bg-neon text-graphite-950 font-bold p-3 disabled:opacity-50">Entrar</button></form></div></div>';
+
+        const password = container.querySelector('#auth-password');
+
+        const submit = container.querySelector('#auth-submit');
+
+        const message = container.querySelector('#auth-message');
+
+        container.querySelector('#auth-form').addEventListener('submit', async function (event) {
+
+          event.preventDefault();
+
+          if (submit.disabled) return;
+
+          submit.disabled = true;
+
+          submit.textContent = 'Entrando...';
+
+          const result = await signIn(container.querySelector('#auth-email').value, password.value);
+
+          submit.disabled = false;
+
+          submit.textContent = 'Entrar';
+
+          message.textContent = result.ok ? 'Entrando...' : result.error;
+
+          message.hidden = false;
+
+        });
+
+      }
+
+      function mountAccountMenu(menu) {
+
+        if (!session || !menu || menu.querySelector('#account-block')) return;
+
+        const block = document.createElement('div');
+
+        block.id = 'account-block';
+
+        block.className = 'border-t border-white/5 mt-1 pt-1';
+
+        const email = document.createElement('p');
+
+        email.className = 'px-3.5 py-2 text-xs text-white/50 truncate';
+
+        email.textContent = session.user.email || '';
+
+        const button = document.createElement('button');
+
+        button.id = 'btn-sign-out';
+
+        button.type = 'button';
+
+        button.textContent = 'Sair da conta';
+
+        button.className = 'w-full text-left px-3.5 py-2.5 rounded-xl text-sm text-white/70 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon';
+
+        button.addEventListener('click', async function () {
+
+          button.disabled = true;
+
+          const result = await signOut();
+
+          if (!result.ok) { button.disabled = false; email.textContent = result.error; }
+
+        });
+
+        block.append(email, button);
+
+        menu.appendChild(block);
+
+      }
+
+      function init() {
+
+        if (bootPromise) return bootPromise;
+
+        bootPromise = (async function () {
+
+          try {
+
+            if (!cloudEnabled) {
+
+              memory = loadData(null);
+
+              ready = true;
+
+              emit('auth', { user: null, mode: mode });
+
+              notifyData();
+
+              await syncNow();
+
+              return;
+
+            }
+
+            if (!window.supabase || !window.supabase.createClient) throw new Error('Não foi possível carregar a conexão. Verifique a internet e recarregue a página.');
+
+            client = window.supabase.createClient(config.url, config.publishableKey, {
+
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+
+            });
+
+            const result = await client.auth.getSession();
+
+            if (result.error) throw result.error;
+
+            ready = true;
+
+            if (!adoptSession(result.data.session)) emit('auth', { user: session ? session.user : null, mode: mode });
+
+            // Auth callbacks stay synchronous; Supabase queries run outside its auth lock.
+
+            client.auth.onAuthStateChange(function (event, next) {
+
+              const changed = adoptSession(next);
+
+              if (changed && next && next.user) window.setTimeout(syncNow, 0);
+
+            });
+
+            if (session) await syncNow();
+
+          } catch (error) {
+
+            ready = true;
+
+            emit('auth', { user: null, mode: mode });
+
+            setSync('error', errorMessage(error));
+
+          }
+
+        })();
+
+        return bootPromise;
+
+      }
+
+      window.addEventListener('online', function () { if (session) syncNow(); });
+
+      window.addEventListener('storage', function (event) {
+
+        const ctx = context();
+
+        const key = cloudEnabled ? (ctx.id ? CACHE_PREFIX + ctx.id : '') : LOCAL_KEY;
+
+        if (!key || event.key !== key) return;
+
+        enqueue(function () {
+
+          if (!isCurrent(ctx)) return;
+
+          memory = loadData(ctx.id);
+
+          notifyData();
+
+        });
+
+      });
+
+      return {
+
+        version: 2, METRIC_FIELDS: METRIC_FIELDS,
+
+        get mode() { return mode; }, get cloudEnabled() { return cloudEnabled; },
+
+        get user() { return session ? session.user : null; }, get isReady() { return ready; },
+
+        get syncState() { return syncState; }, get lastError() { return lastError; },
+
+        on: function (type, listener) {
+
+          listeners[type].push(listener);
+
+          return function () { listeners[type] = listeners[type].filter(function (fn) { return fn !== listener; }); };
+
+        },
+
+        init: init, getProfile: getProfile, saveProfile: saveProfile,
+
+        getLatestMetrics: getLatestMetrics, getLatestSleepMetrics: getLatestSleepMetrics, getTodayMetrics: getTodayMetrics, getMetricsHistory: getMetricsHistory,
+
+        saveMetrics: saveMetrics, deleteMetrics: deleteMetrics, syncNow: syncNow,
+
+        calculateSleepScore: PerformanceSleep.calculate, explainSleepScore: PerformanceSleep.explain,
+
+        calculateRecovery: PerformanceRecovery.calculate, explainRecovery: PerformanceRecovery.explain,
+
+        signIn: signIn, signUp: signUp, signOut: signOut, mountAuth: mountAuth, mountAccountMenu: mountAccountMenu,
+
+        formatNumber: function (value, places) { return Number.isFinite(value) ? value.toLocaleString('pt-BR', { maximumFractionDigits: places || 0 }) : '--'; }
+
+      };
+
+    })();
+
+  </script>
+
+  <script>
+
+    /* ================= BOOTSTRAP DA APLICAÇÃO ================= */
+
+    (function () {
+
+      'use strict';
+
+      var authGate = document.getElementById('auth-gate');
+
+      var appEl = document.getElementById('app');
+
+      var syncBadge = document.getElementById('sync-badge');
+
+      var syncDot = document.getElementById('sync-dot');
+
+      var syncLabel = document.getElementById('sync-label');
+
+      var profileMenu = document.getElementById('profile-menu');
+
+      /* ---------- Menu do perfil ---------- */
+
+      var trigger = document.getElementById('btn-profile-menu');
+
+      var profileButton = document.getElementById('athlete-selector');
+
+      var profileContainer = document.getElementById('profile-menu-container');
+
+      var chevrons = [document.getElementById('profile-menu-chevron'), document.getElementById('profile-menu-chevron-mobile')];
+
+      var lastMenuTrigger = trigger;
+
+      function setMenu(open) {
+
+        profileMenu.hidden = !open;
+
+        trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        profileButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+        trigger.setAttribute('aria-label', open ? 'Fechar menu do perfil' : 'Abrir menu do perfil');
+
+        chevrons.forEach(function (c) { c.classList.toggle('chevron-open', open); });
+
+      }
+
+      [trigger, profileButton].forEach(function (button) {
+
+        button.addEventListener('click', function () { lastMenuTrigger = button; setMenu(profileMenu.hidden); });
+
+      });
+
+      document.addEventListener('click', function (event) {
+
+        if (!profileContainer.contains(event.target)) setMenu(false);
+
+      });
+
+      profileContainer.addEventListener('focusout', function (event) {
+
+        if (!profileContainer.contains(event.relatedTarget)) setMenu(false);
+
+      });
+
+      document.addEventListener('keydown', function (event) {
+
+        if (event.key === 'Escape' && !profileMenu.hidden) { setMenu(false); lastMenuTrigger.focus(); }
+
+      });
+
+      /* ---------- Formulário de perfil ---------- */
+
+      var form = document.getElementById('form-edit-profile');
+
+      var inputName = document.getElementById('input-name');
+
+      var inputWeight = document.getElementById('input-weight');
+
+      var inputHeight = document.getElementById('input-height');
+
+      var inputAvatar = document.getElementById('input-avatar');
+
+      var preview = document.getElementById('avatar-preview');
+
+      var placeholder = document.getElementById('avatar-placeholder');
+
+      var headerAvatar = document.getElementById('header-avatar');
+
+      var headerIcon = document.getElementById('header-avatar-icon');
+
+      var saveButton = document.getElementById('btn-save-profile');
+
+      var saveLabel = document.getElementById('save-button-label');
+
+      var feedback = document.getElementById('save-feedback');
+
+      var settingsPanel = document.getElementById('settings-panel');
+
+      var dashboard = document.getElementById('performance-panel');
+
+      var syncPanel = document.getElementById('sync-panel');
+
+      var activeRoute = null;
+
+      var dirty = false;
+
+      var photoPending = false;
+
+      var photoRequest = 0;
+
+      function showFeedback(message, kind) {
+
+        feedback.textContent = message || '';
+
+        feedback.hidden = !message;
+
+        feedback.dataset.kind = kind || 'info';
+
+        feedback.className = 'text-sm leading-relaxed' + (
+
+          kind === 'error' ? ' text-red-300'
+
+          : kind === 'success' ? ' text-neon'
+
+          : kind === 'warning' ? ' text-amber-300'
+
+          : ' text-white/55'
+
+        );
+
+      }
+
+      function setPhoto(img, icon, src) {
+
+        if (src) img.src = src; else img.removeAttribute('src');
+
+        img.hidden = !src;
+
+        icon.classList.toggle('hidden', Boolean(src));
+
+      }
+
+      function renderHeader() {
+
+        var p = PerfData.getProfile();
+
+        document.getElementById('athlete-name').textContent = p.name;
+
+        document.getElementById('athlete-weight').textContent = PerfData.formatNumber(p.weight, 1) + 'kg';
+
+        document.getElementById('athlete-height').textContent = PerfData.formatNumber(p.height, 1) + 'cm';
+
+        setPhoto(headerAvatar, headerIcon, p.photo);
+
+      }
+
+      function setPhotoPending(pending) {
+
+        photoPending = pending;
+
+        saveButton.disabled = pending;
+
+        form.setAttribute('aria-busy', String(pending));
+
+        saveLabel.textContent = pending ? 'Preparando foto...' : 'Salvar alterações';
+
+      }
+
+      function resetEditor(keepFeedback) {
+
+        photoRequest += 1;
+
+        setPhotoPending(false);
+
+        var p = PerfData.getProfile();
+
+        inputName.value = p.name;
+
+        inputWeight.value = p.weight;
+
+        inputHeight.value = p.height;
+
+        inputName.setCustomValidity('');
+
+        inputAvatar.value = '';
+
+        dirty = false;
+
+        setPhoto(preview, placeholder, p.photo);
+
+        if (keepFeedback !== true) showFeedback('', 'info');
+
+      }
+
+      /* ---------- Rotas por hash ---------- */
+
+      function renderRoute(moveFocus) {
+
+        var route = window.location.hash;
+
+        var settings = route === '#configuracoes';
+
+        var syncing = route === '#sincronizar';
+
+        var viewingHistory = route === '#historico';
+
+        settingsPanel.hidden = !settings;
+
+        syncPanel.hidden = !syncing;
+
+        document.getElementById('history-panel').hidden = !viewingHistory;
+
+        dashboard.hidden = settings || syncing || viewingHistory;
+
+        document.getElementById('nav-settings-desktop').hidden = settings;
+
+        document.getElementById('nav-home-desktop').hidden = !settings && !syncing && !viewingHistory;
+
+        var importNav = document.getElementById('nav-sync-desktop');
+
+        importNav.hidden = syncing;
+
+        if (syncing) importNav.removeAttribute('aria-current');
+
+        else importNav.setAttribute('aria-current', 'false');
+
+        document.title = settings ? 'Configurações - Performance Elite' : syncing ? 'Importar Dados - Performance Elite' : viewingHistory ? 'Histórico - Performance Elite' : 'Performance Elite';
+
+        setMenu(false);
+
+        if (route !== activeRoute) {
+
+          resetEditor();
+
+          goalsDirty = false;
+
+          resetGoals();
+
+        }
+
+        activeRoute = route;
+
+        if (syncing || viewingHistory) renderHistory();
+
+        requestAnimationFrame(positionIndicator);
+
+        if (moveFocus) {
+
+          document.getElementById(settings ? 'settings-heading' : syncing ? 'sync-heading' : viewingHistory ? 'history-heading' : 'performance-heading').focus({ preventScroll: true });
+
+          window.scrollTo(0, 0);
+
+        }
+
+      }
+
+      window.addEventListener('hashchange', function () { renderRoute(true); });
+
+      document.getElementById('btn-cancel-profile').addEventListener('click', resetEditor);
+
+      form.addEventListener('input', function (event) {
+
+        if (event.target === inputAvatar) return;
+
+        inputName.setCustomValidity('');
+
+        dirty = true;
+
+        showFeedback('Alterações ainda não salvas.');
+
+      });
+
+      /* ---------- Foto: redimensiona localmente antes de salvar ---------- */
+
+      function preparePhoto(file) {
+
+        return new Promise(function (resolve, reject) {
+
+          var url = URL.createObjectURL(file);
+
+          var img = new Image();
+
+          img.onload = function () {
+
+            try {
+
+              if (!img.naturalWidth || !img.naturalHeight) throw new Error('invalid');
+
+              var crop = Math.min(img.naturalWidth, img.naturalHeight);
+
+              var size = Math.min(crop, 512);
+
+              var canvas = document.createElement('canvas');
+
+              canvas.width = size; canvas.height = size;
+
+              var ctx = canvas.getContext('2d');
+
+              if (!ctx) throw new Error('no-canvas');
+
+              ctx.fillStyle = '#2a2e33';
+
+              ctx.fillRect(0, 0, size, size);
+
+              ctx.drawImage(img, (img.naturalWidth - crop) / 2, (img.naturalHeight - crop) / 2, crop, crop, 0, 0, size, size);
+
+              var data = canvas.toDataURL('image/jpeg', 0.85);
+
+              if (data.length > 800000) throw new Error('too-large');
+
+              resolve(data);
+
+            } catch (e) { reject(e); }
+
+            finally { URL.revokeObjectURL(url); }
+
+          };
+
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('invalid')); };
+
+          img.src = url;
+
+        });
+
+      }
+
+      document.getElementById('btn-change-photo').addEventListener('click', function () { inputAvatar.click(); });
+
+      inputAvatar.addEventListener('change', async function () {
+
+        var file = inputAvatar.files && inputAvatar.files[0];
+
+        if (!file) return;
+
+        var request = ++photoRequest;
+
+        inputAvatar.value = '';
+
+        setPhotoPending(false);
+
+        if (['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) === -1 || file.size > 5 * 1024 * 1024) {
+
+          showFeedback('Escolha uma imagem JPG, PNG ou WebP de até 5 MB.', 'error');
+
+          return;
+
+        }
+
+        setPhotoPending(true);
+
+        showFeedback('Preparando a foto...');
+
+        try {
+
+          var data = await preparePhoto(file);
+
+          if (request !== photoRequest) return;
+
+          setPhoto(preview, placeholder, data);
+
+          dirty = true;
+
+          showFeedback('Foto pronta. Clique em Salvar alterações para mantê-la.');
+
+        } catch (e) {
+
+          if (request === photoRequest) showFeedback('Não foi possível abrir essa imagem. Tente outra foto.', 'error');
+
+        } finally {
+
+          if (request === photoRequest) setPhotoPending(false);
+
+        }
+
+      });
+
+      document.getElementById('btn-remove-photo').addEventListener('click', function () {
+
+        photoRequest += 1;
+
+        setPhotoPending(false);
+
+        inputAvatar.value = '';
+
+        setPhoto(preview, placeholder, '');
+
+        dirty = true;
+
+        showFeedback('Foto removida da edição. Salve para confirmar.');
+
+      });
+
+      form.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (photoPending || saveButton.disabled) return;
+
+        inputName.setCustomValidity(inputName.value.trim() ? '' : 'Informe o nome do atleta.');
+
+        if (!form.reportValidity()) return;
+
+        var patch = {
+
+          name: inputName.value.trim(),
+
+          weight: inputWeight.valueAsNumber,
+
+          height: inputHeight.valueAsNumber,
+
+          photo: preview.getAttribute('src') || ''
+
+        };
+
+        saveButton.disabled = true;
+
+        saveLabel.textContent = 'Salvando...';
+
+        var res = await PerfData.saveProfile(patch);
+
+        saveButton.disabled = false;
+
+        saveLabel.textContent = 'Salvar alterações';
+
+        if (!res.ok) { showFeedback(res.error, 'error'); return; }
+
+        dirty = false;
+
+        resetEditor();
+
+        showFeedback(res.warning || (res.scope === 'cloud'
+
+          ? 'Alterações salvas e sincronizadas com sua conta.'
+
+          : 'Alterações salvas neste dispositivo.'), res.warning ? 'warning' : 'success');
+
+      });
+
+      /* ---------- Metas pessoais (sleep_goal) ---------- */
+
+      var goalsForm = document.getElementById('form-personal-goals');
+
+      var inputSleepGoal = document.getElementById('input-sleep-goal');
+
+      var saveGoalsButton = document.getElementById('btn-save-goals');
+
+      var saveGoalsLabel = document.getElementById('save-goals-label');
+
+      var goalsFeedback = document.getElementById('goals-feedback');
+
+      var goalsDirty = false;
+
+      function showGoalsFeedback(message, kind) {
+
+        goalsFeedback.textContent = message || '';
+
+        goalsFeedback.hidden = !message;
+
+        goalsFeedback.className = 'text-sm leading-relaxed' + (
+
+          kind === 'error' ? ' text-red-300'
+
+          : kind === 'success' ? ' text-neon'
+
+          : kind === 'warning' ? ' text-amber-300'
+
+          : ' text-white/55'
+
+        );
+
+      }
+
+      function resetGoals(keepFeedback) {
+
+        var p = PerfData.getProfile();
+
+        inputSleepGoal.value = (p.sleep_goal === null || p.sleep_goal === undefined) ? '' : p.sleep_goal;
+
+        if (keepFeedback !== true) showGoalsFeedback('', 'info');
+
+      }
+
+      inputSleepGoal.addEventListener('input', function () { goalsDirty = true; });
+
+      goalsForm.addEventListener('submit', async function (event) {
+
+        event.preventDefault();
+
+        if (saveGoalsButton.disabled) return;
+
+        if (!goalsForm.reportValidity()) return;
+
+        var raw = inputSleepGoal.value.trim();
+
+        var patch = { sleep_goal: raw === '' ? null : inputSleepGoal.valueAsNumber };
+
+        saveGoalsButton.disabled = true;
+
+        saveGoalsLabel.textContent = 'Salvando...';
+
+        var res = await PerfData.saveProfile(patch);
+
+        saveGoalsButton.disabled = false;
+
+        saveGoalsLabel.textContent = 'Salvar meta';
+
+        if (!res.ok) { showGoalsFeedback(res.error, 'error'); return; }
+
+        goalsDirty = false;
+
+        resetGoals();
+
+        showGoalsFeedback(res.warning || (res.scope === 'cloud'
+
+          ? 'Meta salva e sincronizada com sua conta.'
+
+          : 'Meta salva neste dispositivo.'), res.warning ? 'warning' : 'success');
+
+      });
+
+      /* ---------- Métricas (VFC, FCR, horas de sono) ---------- */
+
+      function renderSleepScore() {
+
+        // Mostra apenas o registro de hoje; nunca reutiliza silenciosamente o de ontem.
+
+        var metric = PerfData.getTodayMetrics ? PerfData.getTodayMetrics() : null;
+
+        var saved = metric ? metric['sleep_%'] : null;
+
+        var info = null;
+
+        var score = saved;
+
+        if (metric && (typeof saved !== 'number' || !Number.isInteger(saved) || saved < 0 || saved > 100)) {
+
+          info = PerfData.explainSleepScore(metric, PerfData.getProfile().sleep_goal);
+
+          score = info.score;
+
+        }
+
+        var available = typeof score === 'number' && Number.isInteger(score) && score >= 0 && score <= 100;
+
+        var description = available
+
+          ? 'Pontuação de sono de hoje (' + new Date(metric.recorded_at).toLocaleString('pt-BR') + '): ' + score + ' de 100. Índice informativo calculado pelos cinco pilares definidos, não é um diagnóstico.'
+
+          : metric
+
+            ? ((info && info.reason) || 'Os dados de sono de hoje ainda não permitem calcular a pontuação.')
+
+            : 'Nenhum registro de hoje. Adicione os dados de sono em Sincronizar e defina sua meta em Configurações.';
+
+        document.getElementById('sleep-score-value').textContent = available ? score + '%' : '--';
+
+        document.getElementById('sleep-score-progress').style.strokeDashoffset = String(available ? 100 - score : 100);
+
+        document.getElementById('sleep-score-progress').style.opacity = available && score > 0 ? '1' : '0';
+
+        document.getElementById('sleep-score-ring').setAttribute('aria-label', available ? 'Sono: ' + score + '%' : 'Sono: pontuação indisponível');
+
+        document.getElementById('sleep-score-description').textContent = description;
+
+        document.getElementById('conclusion-sleep').title = 'Pontuação de Sono';
+
+      }
+
+      // Recuperação: mostra somente o dia de hoje. Prioriza o snapshot
+
+      // recovery_pct gravado; recalcula na tela apenas se ele não existir.
+
+      function renderRecovery() {
+
+        var today = PerfData.getTodayMetrics ? PerfData.getTodayMetrics() : null;
+
+        var saved = today && typeof today.recovery_pct === 'number' && Number.isInteger(today.recovery_pct) && today.recovery_pct >= 0 && today.recovery_pct <= 100
+
+          ? today.recovery_pct : null;
+
+        var info = null;
+
+        var score = saved;
+
+        var source = 'saved';
+
+        var fresh = null;
+
+        if (today) {
+
+          if (saved === null) {
+
+            info = PerformanceRecovery.explain(PerfData.getMetricsHistory(), today);
+
+            if (info && Number.isFinite(info.score)) { score = info.score; source = 'calculated'; }
+
+          } else {
+
+            // O snapshot manda no número; o recálculo serve só para descrever a base.
+
+            info = PerformanceRecovery.explain(PerfData.getMetricsHistory(), today);
+
+            fresh = info && Number.isFinite(info.score) ? info.score : null;
+
+          }
+
+        }
+
+        // A zona (e a cor) sempre corresponde ao número exibido, nunca a um recálculo divergente.
+
+        var zoneKey = score !== null ? PerformanceRecovery.zoneOf(score) : null;
+
+        var zone = zoneKey ? PerformanceRecovery.ZONES[zoneKey] : null;
+
+        var ring = document.getElementById('recovery-score-progress');
+
+        var ringEl = document.getElementById('recovery-score-ring');
+
+        var description;
+
+        ring.setAttribute('stroke', zone ? zone.color : '#22C55E');
+
+        ring.style.strokeDashoffset = String(score === null ? 100 : 100 - score);
+
+        ring.style.opacity = score !== null && score > 0 ? '1' : '0';
+
+        document.getElementById('recovery-score-value').textContent = score === null ? '--' : score + '%';
+
+        if (score !== null) {
+
+          description = 'Recuperação de hoje, ' + new Date(today.recorded_at).toLocaleString('pt-BR') +
+
+            ': ' + score + '%, zona ' + zone.label + '. ' +
+
+            (source === 'saved'
+
+              ? 'Pontuação registrada na gravação deste dia. '
+
+              : 'Calculada a partir do histórico atual, pois o registro não tinha pontuação salva. ') +
+
+            (info && !info.provisional && info.baselineRecords
+
+              ? 'Linha de base com ' + info.baselineRecords + ' registro(s). '
+
+              : (info && info.provisional ? 'Linha de base provisória. ' : '')) +
+
+            (info && info.reason ? info.reason + ' ' : '') +
+
+            (source === 'saved' && fresh !== null && fresh !== score
+
+              ? 'Com a fórmula atual e estes mesmos dados, o cálculo daria ' + fresh + '%; salve o dia novamente para atualizar a pontuação registrada. '
+
+              : '') +
+
+            'Índice informativo, não é diagnóstico.';
+
+        } else if (today) {
+
+          description = 'O registro de hoje ainda não tem VFC, FCR ou pontuação de sono suficientes. ' +
+
+            (info && info.reason ? info.reason : '');
+
+        } else {
+
+          description = 'Nenhum registro para hoje. Adicione os dados em Sincronizar para ver a recuperação.';
+
+        }
+
+        ringEl.setAttribute('aria-label', score !== null ? 'Recuperação: ' + score + '%, zona ' + zone.label : 'Recuperação: pontuação indisponível');
+
+        document.getElementById('recovery-score-description').textContent = description;
+
+        document.getElementById('conclusion-recovery').title = 'Recuperação';
+
+      }
+
+      function renderMetrics() {
+
+        // VFC, FCR e horas de sono do painel também seguem o dia atual.
+
+        var today = PerfData.getTodayMetrics();
+
+        document.querySelectorAll('[data-metric]').forEach(function (el) {
+
+          var key = el.dataset.metric;
+
+          var decimals = parseInt(el.dataset.decimals, 10) || 0;
+
+          var value = today && today[key] !== null && today[key] !== undefined ? today[key] : null;
+
+          el.textContent = value === null ? '--' : PerfData.formatNumber(value, decimals);
+
+        });
+
+        renderSleepScore();
+
+        renderRecovery();
+
+      }
+
+      var metricsFeedback = document.getElementById('metrics-feedback');
+
+      var deletingIds = new Set();
+
+      function localTodayKey(value) {
+
+        var now = value instanceof Date ? value : value ? new Date(value) : new Date();
+
+        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+
+      }
+
+      function showMetricsFeedback(text, kind) {
+
+        if (!metricsFeedback) return;
+
+        metricsFeedback.textContent = text || '';
+
+        metricsFeedback.hidden = !text;
+
+        metricsFeedback.className = 'text-sm leading-relaxed ' + (kind === 'error' ? 'text-red-300' : kind === 'warning' ? 'text-amber-300' : 'text-neon');
+
+      }
+
+      function renderHistoryList(list, entries, emptyText) {
+
+        if (!list) return;
+
+        var fragment = document.createDocumentFragment();
+
+        if (!entries.length) {
+
+          var empty = document.createElement('li');
+
+          empty.className = 'px-4 py-8 text-center text-xs text-white/45';
+
+          empty.textContent = emptyText;
+
+          fragment.appendChild(empty);
+
+        }
+
+        entries.forEach(function (entry) {
+
+          var item = document.createElement('li');
+
+          item.className = 'px-4 py-3 flex items-start justify-between gap-3';
+
+          var content = document.createElement('div');
+
+          content.className = 'min-w-0';
+
+          var date = document.createElement('time');
+
+          date.className = 'text-xs font-semibold text-neon';
+
+          date.dateTime = entry.recorded_at;
+
+          date.textContent = new Date(entry.recorded_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+          var values = document.createElement('div');
+
+          values.className = 'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/65';
+
+          [
+
+            ['VFC', 'hrv_ms', 'ms', 1], ['FCR', 'rhr_bpm', 'bpm', 1], ['Sono', 'sleep_hours', 'h', 2],
+
+            ['Despertares', 'awakenings', 'x', 0], ['Sono profundo', 'deep_sleep', 'h', 2],
+
+            ['FC Sono', 'sleep_hr_bpm', 'bpm', 1], ['Oxigenação', 'spo2_avg', '%', 1],
+
+            ['Pontuação do sono', 'sleep_%', '%', 0], ['Recuperação', 'recovery_pct', '%', 0]
+
+          ].forEach(function (field) {
+
+            if (entry[field[1]] === null || entry[field[1]] === undefined) return;
+
+            var text = document.createElement('span');
+
+            text.textContent = field[0] + ': ' + PerfData.formatNumber(entry[field[1]], field[3]) + ' ' + field[2];
+
+            values.appendChild(text);
+
+          });
+
+          content.append(date, values);
+
+          var remove = document.createElement('button');
+
+          remove.type = 'button';
+
+          remove.className = 'history-delete shrink-0 w-9 h-9 rounded-lg text-white/40 hover:text-red-300 hover:bg-red-400/10 focus-visible:outline-2 focus-visible:outline-neon disabled:opacity-30 transition flex items-center justify-center';
+
+          remove.dataset.id = entry.id;
+
+          remove.disabled = deletingIds.has(entry.id);
+
+          remove.setAttribute('aria-label', 'Excluir registro de ' + date.textContent);
+
+          remove.title = 'Excluir registro';
+
+          remove.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5h6v2m-7 0 1 12h6l1-12M10 11v5m4-5v5"/></svg>';
+
+          item.append(content, remove);
+
+          fragment.appendChild(item);
+
+        });
+
+        list.replaceChildren(fragment);
+
+      }
+
+      function renderHistory() {
+
+        var allEntries = PerfData.getMetricsHistory();
+
+        var today = localTodayKey();
+
+        var yesterdayDate = new Date();
+
+        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+
+        var yesterday = localTodayKey(yesterdayDate);
+
+        var recentEntries = allEntries.filter(function (entry) {
+
+          return entry.recorded_on === today || entry.recorded_on === yesterday;
+
+        });
+
+        document.getElementById('metrics-history-count').textContent = recentEntries.length + (recentEntries.length === 1 ? ' registro' : ' registros');
+
+        document.getElementById('full-history-count').textContent = allEntries.length + (allEntries.length === 1 ? ' registro' : ' registros');
+
+        renderHistoryList(document.getElementById('metrics-history-list'), recentEntries, 'Nenhum dado registrado hoje ou ontem.');
+
+        renderHistoryList(document.getElementById('full-history-list'), allEntries, 'Nenhum dado registrado ainda.');
+
+      }
+
+      async function handleHistoryDelete(event) {
+
+        var button = event.target.closest('.history-delete');
+
+        if (!button || button.disabled || deletingIds.has(button.dataset.id)) return;
+
+        if (!window.confirm(button.getAttribute('aria-label') + '? Esta ação não pode ser desfeita.')) return;
+
+        var id = button.dataset.id;
+
+        deletingIds.add(id);
+
+        button.disabled = true;
+
+        try {
+
+          var result = await PerfData.deleteMetrics(id);
+
+          showMetricsFeedback(result.ok ? 'Registro excluído.' : result.error, result.ok ? 'success' : 'error');
+
+        } finally {
+
+          deletingIds.delete(id);
+
+          renderHistory();
+
+          renderMetrics();
+
+        }
+
+      }
+
+      document.getElementById('metrics-history-list').addEventListener('click', handleHistoryDelete);
+
+      document.getElementById('full-history-list').addEventListener('click', handleHistoryDelete);
+
+      /* ---------- Badge de sincronização ---------- */
+
+      var SYNC_TEXT = {
+
+        idle:     { label: 'Aguardando', dot: 'bg-white/30' },
+
+        syncing:  { label: 'Sincronizando...', dot: 'bg-neon pulse-dot' },
+
+        synced:   { label: 'Sincronizado', dot: 'bg-neon' },
+
+        offline:  { label: 'Salvo no dispositivo', dot: 'bg-amber-400' },
+
+        error:    { label: 'Falha ao sincronizar', dot: 'bg-red-400' }
+
+      };
+
+      function renderSync(payload) {
+
+        if (!PerfData.user && payload.status === 'error') {
+
+          var authMessage = document.getElementById('auth-message');
+
+          if (authMessage) { authMessage.textContent = payload.error; authMessage.hidden = false; }
+
+        }
+
+        if (!PerfData.cloudEnabled || !PerfData.user) { syncBadge.hidden = true; return; }
+
+        syncBadge.hidden = false;
+
+        var info = SYNC_TEXT[payload.status] || SYNC_TEXT.idle;
+
+        syncLabel.textContent = info.label;
+
+        syncDot.className = 'w-1.5 h-1.5 rounded-full shrink-0 ' + info.dot;
+
+        syncBadge.title = payload.error || info.label;
+
+      }
+
+      /* ---------- Conta (entrar / sair) ---------- */
+
+      function renderAccount() {
+
+        var existing = document.getElementById('account-block');
+
+        if (existing) existing.remove();
+
+        if (PerfData.cloudEnabled && PerfData.user) PerfData.mountAccountMenu(profileMenu);
+
+      }
+
+      function showApp(visible) {
+
+        appEl.hidden = !visible;
+
+        authGate.hidden = visible;
+
+        document.body.style.overflow = '';
+
+        if (visible) requestAnimationFrame(positionIndicator);
+
+      }
+
+      // Do not render private profile data before cloud authentication is checked.
+
+      if (PerfData.cloudEnabled) showApp(false);
+
+      /* ---------- Inicialização ---------- */
+
+      PerfData.on('change', function (event) {
+
+        if (event.kind === 'profile') {
+
+          renderHeader();
+
+          renderSleepScore();
+
+          if (!dirty && !photoPending) resetEditor(true);
+
+          if (!goalsDirty) resetGoals(true);
+
+        }
+
+        if (event.kind === 'metrics') { renderMetrics(); renderHistory(); }
+
+      });
+
+      PerfData.on('sync', renderSync);
+
+      PerfData.on('auth', function (event) {
+
+        dirty = false;
+
+        goalsDirty = false;
+
+        activeRoute = null;
+
+        showMetricsFeedback('');
+
+        if (PerfData.mode === 'cloud') {
+
+          var signedIn = Boolean(event.user);
+
+          showApp(signedIn);
+
+          if (signedIn) {
+
+            renderHeader();
+
+            renderMetrics();
+
+            renderAccount();
+
+            renderRoute(false);
+
+          } else {
+
+            PerfData.mountAuth(authGate, { allowLocal: false });
+
+          }
+
+        } else {
+
+          // Modo local: funciona exatamente como antes, sem tela de login.
+
+          showApp(true);
+
+          renderHeader();
+
+          renderMetrics();
+
+          renderRoute(false);
+
+        }
+
+      });
+
+      /* ---------- Segmented control: pílula deslizante ---------- */
+
+      var viewSummary = document.getElementById('view-summary');
+
+      var viewDetailed = document.getElementById('view-detailed');
+
+      var viewSwitch = document.getElementById('view-switch');
+
+      var viewIndicator = document.getElementById('view-indicator');
+
+      var viewButtons = Array.prototype.slice.call(document.querySelectorAll('#view-switch button[data-view]'));
+
+      var activeView = 'summary';
+
+      function positionIndicator() {
+
+        if (!viewIndicator || !viewSwitch) return;
+
+        var active = viewButtons.filter(function (b) { return b.dataset.view === activeView; })[0];
+
+        if (!active) return;
+
+        var style = getComputedStyle(viewSwitch);
+
+        var borderLeft = parseFloat(style.borderLeftWidth) || 0;
+
+        var padLeft = parseFloat(style.paddingLeft) || 0;
+
+        var containerRect = viewSwitch.getBoundingClientRect();
+
+        var activeRect = active.getBoundingClientRect();
+
+        if (!activeRect.width) return;
+
+        viewIndicator.style.width = activeRect.width + 'px';
+
+        viewIndicator.style.transform =
+
+          'translateX(' + (activeRect.left - containerRect.left - borderLeft - padLeft) + 'px)';
+
+      }
+
+      function setView(view) {
+
+        activeView = view === 'detailed' ? 'detailed' : 'summary';
+
+        viewSummary.classList.toggle('hidden', activeView !== 'summary');
+
+        viewDetailed.classList.toggle('hidden', activeView !== 'detailed');
+
+        viewButtons.forEach(function (button) {
+
+          button.setAttribute('aria-selected', String(button.dataset.view === activeView));
+
+          button.tabIndex = button.dataset.view === activeView ? 0 : -1;
+
+        });
+
+        positionIndicator();
+
+      }
+
+      viewButtons.forEach(function (button) {
+
+        button.addEventListener('click', function () { setView(button.dataset.view); });
+
+        button.addEventListener('keydown', function (event) {
+
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+
+          event.preventDefault();
+
+          var next = event.key === 'Home' ? 0 : event.key === 'End' ? viewButtons.length - 1 : (viewButtons.indexOf(button) + (event.key === 'ArrowRight' ? 1 : -1) + viewButtons.length) % viewButtons.length;
+
+          setView(viewButtons[next].dataset.view);
+
+          viewButtons[next].focus();
+
+        });
+
+      });
+
+      window.addEventListener('resize', positionIndicator);
+
+      setView('summary');
+
+      if (document.fonts && document.fonts.ready) {
+
+        document.fonts.ready.then(positionIndicator);
+
+      }
+
+      PerfData.init();
+
+    })();
+
+  </script>
+
+  <script>
+
+    /* ============================================================
+
+       ETAPA 1 — Integração BLE Loop Life (SOOP)
+
+       Conexão GATT + leitura real da bateria (5 LEDs).
+
+       Estado global reutilizável nas próximas etapas: window.LoopBLE
+
+       ============================================================ */
+
+    (function () {
+
+      'use strict';
+
+      // UUIDs exatos da pulseira
+
+      var SERVICE_UUID = 'be940000-7333-be46-b7ae-689e71722bd5';
+
+      var CMD_CHAR_UUID = 'be940001-7333-be46-b7ae-689e71722bd5';
+
+      var DATA_CHAR_UUID = 'be940003-7333-be46-b7ae-689e71722bd5';
+
+      var OPTIONAL_SERVICES = [
+
+        'be940000-7333-be46-b7ae-689e71722bd5',
+
+        '0000180d-0000-1000-8000-00805f9b34fb',
+
+        '0000fee7-0000-1000-8000-00805f9b34fb'
+
+      ];
+
+      var BATTERY_CMD = new Uint8Array([0x02, 0x1B, 0x06, 0x00, 0x9C, 0x70]);
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      // Estado global — mantido entre etapas, sem reconectar
+
+      window.LoopBLE = window.LoopBLE || {
+
+        device: null,
+
+        server: null,
+
+        service: null,
+
+        cmdChar: null,
+
+        dataChar: null,
+
+        connected: false,
+
+        connecting: false
+
+      };
+
+      var BLE = window.LoopBLE;
+
+      var btnSync = document.getElementById('btn-sync-device');
+
+      var feedback = document.getElementById('ble-feedback');
+
+      var statusWrap = document.getElementById('device-status');
+
+      var statusDot = document.getElementById('device-status-dot');
+
+      var statusText = document.getElementById('device-status-text');
+
+      var lastSyncEl = document.getElementById('device-last-sync');
+
+      var lastSyncRelative = document.getElementById('device-last-sync-relative');
+
+      var ledsWrap = document.getElementById('device-battery-leds');
+
+      function setFeedback(msg, kind) {
+
+        if (!feedback) return;
+
+        feedback.textContent = msg || '';
+
+        feedback.className = 'mt-3 min-h-[1rem] text-xs leading-relaxed ' +
+
+          (kind === 'error' ? 'text-red-300' : kind === 'success' ? 'text-neon' : 'text-white/50');
+
+      }
+
+      function setStatus(connected, deviceName) {
+
+        if (!statusWrap || !statusDot || !statusText) return;
+
+        if (connected) {
+
+          statusWrap.className = 'mt-1.5 flex items-center gap-2 text-xs font-medium text-neon';
+
+          statusDot.className = 'h-1.5 w-1.5 shrink-0 rounded-full bg-neon pulse-dot';
+
+          statusText.textContent = deviceName ? 'Conectado via Bluetooth · ' + deviceName : 'Conectado via Bluetooth';
+
+        } else {
+
+          statusWrap.className = 'mt-1.5 flex items-center gap-2 text-xs font-medium text-white/50';
+
+          statusDot.className = 'h-1.5 w-1.5 shrink-0 rounded-full bg-white/30';
+
+          statusText.textContent = 'Não conectado';
+
+        }
+
+      }
+
+      function setLastSyncNow() {
+
+        if (!lastSyncEl) return;
+
+        var now = new Date();
+
+        var hh = String(now.getHours()).padStart(2, '0');
+
+        var mm = String(now.getMinutes()).padStart(2, '0');
+
+        lastSyncEl.textContent = 'Hoje, ' + hh + ':' + mm;
+
+        lastSyncEl.classList.remove('text-white/40');
+
+        if (lastSyncRelative) lastSyncRelative.textContent = 'Sincronizado agora';
+
+      }
+
+      function updateBatteryLEDs(nivel) {
+
+        var level = Math.max(0, Math.min(5, Number(nivel) || 0));
+
+        var leds = ledsWrap ? ledsWrap.querySelectorAll('.device-battery-led') : [];
+
+        leds.forEach(function (led) {
+
+          var n = parseInt(led.getAttribute('data-level'), 10);
+
+          var on = n <= level;
+
+          led.classList.toggle('is-on', on);
+
+          led.classList.remove('is-low', 'is-critical');
+
+          if (on && level <= 1) led.classList.add('is-critical');
+
+          else if (on && level <= 2) led.classList.add('is-low');
+
+        });
+
+        if (ledsWrap) {
+
+          ledsWrap.setAttribute('aria-label', level === 0
+
+            ? 'Bateria: descarregada, 0 de 5 níveis acesos'
+
+            : 'Bateria: ' + level + ' de 5 níveis acesos');
+
+        }
+
+        return level;
+
+      }
+
+      function onCmdNotification(event) {
+
+        var data = event.target.value;
+
+        if (!data || data.byteLength < 5) return;
+
+        // Resposta de bateria: 0x02 0x1B ... nível no índice 4 (0–5)
+
+        if (data.getUint8(0) === 0x02 && data.getUint8(1) === 0x1B) {
+
+          var nivelBateria = data.getUint8(4);
+
+          var level = updateBatteryLEDs(nivelBateria);
+
+          setLastSyncNow();
+
+          setFeedback('Bateria lida com sucesso: ' + level + ' de 5 níveis.', 'success');
+
+        }
+
+      }
+
+      function onDataNotification(event) {
+
+        // Etapa 1: apenas mantém a notificação ativa. Uso nas próximas etapas.
+
+        return;
+
+      }
+
+      function onDisconnected() {
+
+        BLE.server = null;
+
+        BLE.service = null;
+
+        BLE.cmdChar = null;
+
+        BLE.dataChar = null;
+
+        BLE.connected = false;
+
+        setStatus(false);
+
+        setFeedback('Dispositivo desconectado. Toque em "Sincronizar agora" para reconectar.', 'error');
+
+        if (btnSync) {
+
+          btnSync.disabled = false;
+
+          btnSync.textContent = 'Sincronizar agora';
+
+        }
+
+      }
+
+      // Registra o listener ANTES de startNotifications (exigência do Bluefy/iOS).
+
+      async function ensureNotifications(char, handler) {
+
+        char.removeEventListener('characteristicvaluechanged', handler);
+
+        char.addEventListener('characteristicvaluechanged', handler);
+
+        await char.startNotifications();
+
+      }
+
+      // No iOS, writeValueWithoutResponse evita travar esperando um ACK GATT.
+
+      async function writeBatteryCommand(char) {
+
+        try {
+
+          await char.writeValueWithoutResponse(BATTERY_CMD.slice());
+
+        } catch (error) {
+
+          console.warn('[LoopBLE] writeValueWithoutResponse falhou, tentando writeValue:', error);
+
+          if (typeof char.writeValue === 'function') await char.writeValue(BATTERY_CMD.slice());
+
+          else await char.writeValueWithResponse(BATTERY_CMD.slice());
+
+        }
+
+      }
+
+      async function handleSyncClick() {
+
+        if (BLE.connecting) return;
+
+        // 1) Suporte a Web Bluetooth
+
+        if (!navigator.bluetooth) {
+
+          var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+
+          setFeedback(
+
+            isIOS
+
+              ? 'Este navegador não suporta Bluetooth. Abra este site pelo aplicativo Bluefy no iPhone/iPad para conectar a pulseira.'
+
+              : 'Este navegador não suporta Bluetooth. Abra este site no Google Chrome (Android ou PC) para conectar a pulseira.',
+
+            'error'
+
+          );
+
+          return;
+
+        }
+
+        // Reutiliza conexão existente (sem reconectar)
+
+        if (BLE.connected && BLE.device && BLE.device.gatt && BLE.device.gatt.connected && BLE.cmdChar && BLE.dataChar) {
+
+          try {
+
+            setFeedback('4/4 Lendo bateria...', '');
+
+            await writeBatteryCommand(BLE.cmdChar);
+
+            return;
+
+          } catch (err) {
+
+            setFeedback('Conexão anterior falhou, tentando reconectar...', '');
+
+          }
+
+        }
+
+        BLE.connecting = true;
+
+        if (btnSync) {
+
+          btnSync.disabled = true;
+
+          btnSync.textContent = 'Conectando...';
+
+        }
+
+        var etapa = '0/4 Selecionando dispositivo...';
+
+        setFeedback(etapa, '');
+
+        try {
+
+          // 0) Solicita o dispositivo filtrando apenas pelo prefixo do nome "SOOP"
+
+          const device = await navigator.bluetooth.requestDevice({
+
+            filters: [{ namePrefix: 'SOOP' }],
+
+            optionalServices: [
+
+              'be940000-7333-be46-b7ae-689e71722bd5',
+
+              '0000180d-0000-1000-8000-00805f9b34fb',
+
+              '0000fee7-0000-1000-8000-00805f9b34fb'
+
+            ]
+
+          });
+
+          BLE.device = device;
+
+          device.removeEventListener('gattserverdisconnected', onDisconnected);
+
+          device.addEventListener('gattserverdisconnected', onDisconnected);
+
+          // 1) GATT
+
+          etapa = '1/4 Conectando ao GATT...';
+
+          setFeedback(etapa, '');
+
+          var server = await device.gatt.connect();
+
+          BLE.server = server;
+
+          await sleep(300);
+
+          setStatus(true, device.name || '');
+
+          setLastSyncNow();
+
+          // 2) Serviço principal
+
+          etapa = '2/4 Buscando serviço Yucheng...';
+
+          setFeedback(etapa, '');
+
+          var service = await server.getPrimaryService(SERVICE_UUID);
+
+          BLE.service = service;
+
+          // 3) Canais: listener primeiro, depois startNotifications
+
+          etapa = '3/4 Ativando canais...';
+
+          setFeedback(etapa, '');
+
+          var cmdChar = await service.getCharacteristic(CMD_CHAR_UUID);
+
+          var dataChar = await service.getCharacteristic(DATA_CHAR_UUID);
+
+          BLE.cmdChar = cmdChar;
+
+          BLE.dataChar = dataChar;
+
+          await ensureNotifications(cmdChar, onCmdNotification);
+
+          await sleep(300);
+
+          await ensureNotifications(dataChar, onDataNotification);
+
+          await sleep(300);
+
+          BLE.connected = true;
+
+          // 4) Comando de bateria, sem esperar ACK (evita travamento no iOS)
+
+          etapa = '4/4 Lendo bateria...';
+
+          setFeedback(etapa, '');
+
+          await writeBatteryCommand(cmdChar);
+
+        } catch (err) {
+
+          BLE.connected = false;
+
+          setStatus(false);
+
+          var detalhe = err && err.message ? err.message : 'falha desconhecida';
+
+          var nomeErro = err && err.name ? ' [' + err.name + ']' : '';
+
+          if (err && err.name === 'NotFoundError') {
+
+            setFeedback(etapa + ' Nenhum dispositivo selecionado. Toque novamente para tentar.', 'error');
+
+          } else if (err && (err.name === 'SecurityError' || err.name === 'NotAllowedError')) {
+
+            setFeedback(etapa + ' Permissão de Bluetooth negada. Permita o acesso e tente novamente.', 'error');
+
+          } else if (err && err.name === 'NetworkError') {
+
+            setFeedback(etapa + ' Falha de conexão GATT. Aproxime-se da pulseira, religue o Bluetooth e tente novamente.', 'error');
+
+          } else {
+
+            setFeedback(etapa + ' Erro' + nomeErro + ': ' + detalhe, 'error');
+
+          }
+
+          console.error('[LoopBLE] Falha em "' + etapa + '":', err);
+
+        } finally {
+
+          BLE.connecting = false;
+
+          if (btnSync) {
+
+            btnSync.disabled = false;
+
+            btnSync.textContent = 'Sincronizar agora';
+
+          }
+
+        }
+
+      }
+
+      if (btnSync) btnSync.addEventListener('click', handleSyncClick);
+
+      // Expõe helpers para as próximas etapas / depuração
+
+      BLE.requestBattery = async function () {
+
+        if (!BLE.cmdChar) throw new Error('Não conectado. Toque em Sincronizar agora primeiro.');
+
+        setFeedback('4/4 Lendo bateria...', '');
+
+        await writeBatteryCommand(BLE.cmdChar);
+
+      };
+
+      BLE.updateBatteryLEDs = updateBatteryLEDs;
+
+      BLE.setLastSyncNow = setLastSyncNow;
+
+    })();
+
+  </script>
+
+</body>
+
+</html>
+
+
+
+
+
+sincronizar.html
+
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta http-equiv="refresh" content="0;url=index.html#sincronizar" />
+
+  <title>Sincronizar - Performance Elite</title>
+
+</head>
+
+<body style="background:#16181b;color:#fff;font-family:system-ui,sans-serif">
+
+  <p><a href="index.html#sincronizar" style="color:#c6ff00">Abrir Sincronizar</a></p>
+
+  <script>location.replace('index.html#sincronizar');</script>
+
+</body>
+
+</html>
+
+
+
+supabase/schema.sql
+
+-- Performance Elite: perfil e métricas privados por conta.
+
+-- Execute em Supabase Dashboard > SQL Editor. Seguro para reexecução.
+
+
+
+
+create table if not exists public.profiles (
+
+  id uuid primary key references auth.users(id) on delete cascade,
+
+  name text not null default 'João' check (char_length(name) between 1 and 80),
+
+  weight numeric(5,1) not null default 90 check (weight between 1 and 500),
+
+  height numeric(5,1) not null default 186 check (height between 30 and 300),
+
+  photo text not null default '',
+
+  sleep_goal numeric(4,1) check (sleep_goal between 0 and 24),
+
+  updated_at timestamptz not null default now()
+
+);
+
+
+
+
+alter table public.profiles add column if not exists sleep_goal numeric(4,1)
+
+  check (sleep_goal between 0 and 24);
+
+
+
+
+-- Cada registro de métricas tem seu próprio id e horário exato.
+
+create table if not exists public.metrics (
+
+  id uuid primary key default gen_random_uuid(),
+
+  user_id uuid not null references auth.users(id) on delete cascade,
+
+  recorded_on date not null default current_date,
+
+  recorded_at timestamptz not null default now(),
+
+  hrv_ms numeric(6,2) check (hrv_ms between 0 and 500),
+
+  rhr_bpm numeric(5,2) check (rhr_bpm between 20 and 250),
+
+  sleep_hours numeric(4,2) check (sleep_hours between 0 and 24),
+
+  "sleep_%" smallint check ("sleep_%" between 0 and 100),
+
+  recovery_pct numeric(5,2) check (recovery_pct between 0 and 100),
+
+  energy_pct numeric(5,2) check (energy_pct between 0 and 100),
+
+  awakenings smallint check (awakenings between 0 and 50),
+
+  deep_sleep numeric(4,2) check (deep_sleep between 0 and 24),
+
+  sleep_hr_bpm numeric(5,2) check (sleep_hr_bpm between 20 and 250),
+
+  spo2_avg numeric(5,2) check (spo2_avg between 50 and 100),
+
+  created_at timestamptz not null default now(),
+
+  updated_at timestamptz not null default now()
+
+);
+
+
+
+
+-- Adiciona colunas caso metrics já exista.
+
+alter table public.metrics add column if not exists recorded_at timestamptz;
+
+alter table public.metrics add column if not exists "sleep_%" smallint
+
+  check ("sleep_%" between 0 and 100);
+
+alter table public.metrics add column if not exists recovery_pct numeric(5,2)
+
+  check (recovery_pct between 0 and 100);
+
+alter table public.metrics add column if not exists energy_pct numeric(5,2)
+
+  check (energy_pct between 0 and 100);
+
+alter table public.metrics add column if not exists awakenings smallint
+
+  check (awakenings between 0 and 50);
+
+alter table public.metrics add column if not exists deep_sleep numeric(4,2)
+
+  check (deep_sleep between 0 and 24);
+
+alter table public.metrics add column if not exists sleep_hr_bpm numeric(5,2)
+
+  check (sleep_hr_bpm between 20 and 250);
+
+alter table public.metrics add column if not exists spo2_avg numeric(5,2)
+
+  check (spo2_avg between 50 and 100);
+
+
+
+
+-- Mantém os horários de linhas antigas sem depender de uma coluna notes.
+
+update public.metrics
+
+set recorded_at = coalesce(updated_at, recorded_on::timestamptz, created_at, now())
+
+where recorded_at is null;
+
+alter table public.metrics alter column recorded_at set default now();
+
+alter table public.metrics alter column recorded_at set not null;
+
+
+
+
+-- Remove a antiga regra de um registro por dia.
+
+alter table public.metrics drop constraint if exists metrics_one_record_per_day;
+
+alter table public.metrics drop constraint if exists metrics_user_id_recorded_on_key;
+
+drop index if exists public.metrics_user_date_idx;
+
+create index if not exists metrics_user_recorded_at_idx
+
+  on public.metrics (user_id, recorded_at desc);
+
+
+
+
+-- Apaga apenas resíduos explicitamente marcados pela antiga ferramenta demo.
+
+-- A verificação dinâmica permite rodar isto mesmo se metrics não tiver notes.
+
+do $cleanup$
+
+begin
+
+  if exists (
+
+    select 1 from information_schema.columns
+
+    where table_schema = 'public' and table_name = 'metrics' and column_name = 'notes'
+
+  ) then
+
+    execute 'delete from public.metrics where notes like ''SIMULACAO:%''';
+
+  end if;
+
+end;
+
+$cleanup$;
+
+
+
+
+-- Remove RPCs da antiga ferramenta de simulação, caso tenham sido instaladas.
+
+drop function if exists public.simulate_own_recovery_history(date, date, jsonb);
+
+drop function if exists public.simulate_recovery_history(date, date, jsonb);
+
+
+
+
+-- Segurança: cada conta acessa somente suas próprias linhas.
+
+alter table public.profiles enable row level security;
+
+alter table public.metrics enable row level security;
+
+
+
+
+grant select, insert, update on table public.profiles to authenticated;
+
+grant select, insert, update, delete on table public.metrics to authenticated;
+
+
+
+
+drop policy if exists "profiles select own" on public.profiles;
+
+create policy "profiles select own" on public.profiles
+
+  for select to authenticated using ((select auth.uid()) = id);
+
+
+
+
+drop policy if exists "profiles insert own" on public.profiles;
+
+create policy "profiles insert own" on public.profiles
+
+  for insert to authenticated with check ((select auth.uid()) = id);
+
+
+
+
+drop policy if exists "profiles update own" on public.profiles;
+
+create policy "profiles update own" on public.profiles
+
+  for update to authenticated
+
+  using ((select auth.uid()) = id)
+
+  with check ((select auth.uid()) = id);
+
+
+
+
+drop policy if exists "metrics select own" on public.metrics;
+
+create policy "metrics select own" on public.metrics
+
+  for select to authenticated using ((select auth.uid()) = user_id);
+
+
+
+
+drop policy if exists "metrics insert own" on public.metrics;
+
+create policy "metrics insert own" on public.metrics
+
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+
+
+
+
+drop policy if exists "metrics update own" on public.metrics;
+
+create policy "metrics update own" on public.metrics
+
+  for update to authenticated
+
+  using ((select auth.uid()) = user_id)
+
+  with check ((select auth.uid()) = user_id);
+
+
+
+
+drop policy if exists "metrics delete own" on public.metrics;
+
+create policy "metrics delete own" on public.metrics
+
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+
+
+
+notify pgrst, 'reload schema';
+
