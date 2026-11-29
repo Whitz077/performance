@@ -664,10 +664,20 @@
             <h2 id="ad-name" class="truncate text-xs font-extrabold uppercase tracking-[0.18em] text-white">Atividade</h2>
             <p id="ad-range" class="mt-0.5 text-[10px] text-white/50 tabular-nums">—</p>
           </div>
-          <button id="ad-menu" type="button" aria-label="Mais opções" title="Em breve"
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/50 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon">
-            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-          </button>
+          <div id="ad-menu-wrap" class="relative shrink-0">
+            <button id="ad-menu" type="button" aria-label="Mais opções" aria-expanded="false" aria-controls="ad-menu-dropdown"
+              class="flex h-9 w-9 items-center justify-center rounded-lg text-white/60 hover:text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
+            <div id="ad-menu-dropdown" role="menu" hidden
+              class="absolute right-0 top-full mt-1.5 w-40 rounded-xl bg-graphite-800 border border-white/10 shadow-2xl shadow-black/60 z-50 p-1">
+              <button id="ad-delete" type="button" role="menuitem"
+                class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#FF3B30] hover:bg-[#FF3B30]/10 focus-visible:outline-2 focus-visible:outline-neon transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 7h12M9 7V5h6v2m-7 0 1 12h6l1-12M10 11v5m4-5v5"/></svg>
+                Apagar
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="mt-7 grid grid-cols-2 gap-4">
@@ -3645,7 +3655,12 @@
       var list = document.getElementById('activities-list');
       var detailOverlay = document.getElementById('activity-detail');
       var detailBack = document.getElementById('ad-back');
+      var detailMenuWrap = document.getElementById('ad-menu-wrap');
+      var detailMenuButton = document.getElementById('ad-menu');
+      var detailMenuDropdown = document.getElementById('ad-menu-dropdown');
+      var detailDeleteButton = document.getElementById('ad-delete');
       var detailTrigger = null;
+      var currentDetailData = null;
       var addButton = document.getElementById('btn-add-activity');
       var sheet = document.getElementById('activity-sheet');
       var form = document.getElementById('activity-form');
@@ -3716,9 +3731,17 @@
         var el = document.getElementById(id);
         if (el) el.textContent = value;
       }
+      function setDetailMenu(open) {
+        if (!detailMenuDropdown || !detailMenuButton) return;
+        detailMenuDropdown.hidden = !open;
+        detailMenuButton.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
       function openActivityDetail(data) {
         if (!detailOverlay || !data) return;
+        currentDetailData = data;
         detailTrigger = document.activeElement;
+        setDetailMenu(false);
+        if (detailMenuWrap) detailMenuWrap.hidden = !data.deleteSource;
         setDetailText('ad-name', data.name);
         setDetailText('ad-range', data.start + ' – ' + data.end);
         setDetailText('ad-main-value', Number.isFinite(data.durationMin) ? (data.durationMin / 60).toFixed(1) : '—');
@@ -3750,9 +3773,29 @@
       }
       function closeActivityDetail() {
         if (!detailOverlay || detailOverlay.hidden) return;
+        setDetailMenu(false);
+        currentDetailData = null;
         detailOverlay.hidden = true;
         document.body.style.overflow = '';
         if (detailTrigger && detailTrigger.focus) detailTrigger.focus();
+      }
+      function deleteCurrentActivity() {
+        var data = currentDetailData;
+        if (!data || !data.deleteSource) return;
+        if (data.deleteSource === 'manual') {
+          var remaining = loadActivities().filter(function (a) {
+            if (data.activityId && a.id) return a.id !== data.activityId;
+            return !(a.type === data.rawType && a.inicio === data.rawInicio && a.fim === data.rawFim);
+          });
+          saveActivities(remaining);
+        } else if (data.deleteSource === 'sport') {
+          if (window.LoopSport && typeof window.LoopSport.deleteSession === 'function') {
+            window.LoopSport.deleteSession(data.activityId);
+          }
+        }
+        detailTrigger = addButton;
+        closeActivityDetail();
+        renderActivities();
       }
 
       /* ---------- Lista do dia (caixa Meu Dia) ---------- */
@@ -3830,6 +3873,11 @@
                 value: formatDuration(durMin),
                 start: formatClock(a.inicio), end: formatClock(a.fim),
                 durationMin: durMin,
+                deleteSource: 'manual',
+                activityId: a.id || null,
+                rawType: a.type,
+                rawInicio: a.inicio,
+                rawFim: a.fim,
                 detail: [
                   ['Modalidade', TYPES[a.type].nome],
                   ['Categoria', TYPES[a.type].cat === 'esforco' ? 'Esforço' : TYPES[a.type].cat === 'recuperacao' ? 'Recuperação' : 'Sono'],
@@ -3862,6 +3910,8 @@
                 end: formatClock(endMs),
                 durationMin: durMin,
                 packetCount: Number.isFinite(s.packetCount) ? s.packetCount : null,
+                deleteSource: 'sport',
+                activityId: s.id,
                 detail: [
                   ['Modalidade', label],
                   ['Categoria', 'Esforço'],
@@ -4041,8 +4091,24 @@
       }
 
       detailBack.addEventListener('click', closeActivityDetail);
+      if (detailMenuButton) {
+        detailMenuButton.addEventListener('click', function (event) {
+          event.stopPropagation();
+          setDetailMenu(detailMenuDropdown.hidden);
+        });
+      }
+      if (detailDeleteButton) {
+        detailDeleteButton.addEventListener('click', deleteCurrentActivity);
+      }
+      document.addEventListener('click', function (event) {
+        if (detailMenuDropdown && !detailMenuDropdown.hidden && detailMenuWrap && !detailMenuWrap.contains(event.target)) {
+          setDetailMenu(false);
+        }
+      });
       document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && detailOverlay && !detailOverlay.hidden) closeActivityDetail();
+        if (event.key !== 'Escape' || !detailOverlay || detailOverlay.hidden) return;
+        if (detailMenuDropdown && !detailMenuDropdown.hidden) { setDetailMenu(false); detailMenuButton.focus(); }
+        else closeActivityDetail();
       });
       window.LoopActivityDetail = { open: openActivityDetail, close: closeActivityDetail };
 
@@ -4800,6 +4866,13 @@
         endCommand: function (id) { return sportCommand(SPORTS[id || 'futebol'], SPORTS[id || 'futebol'].actions.end); },
         getActive: function () { return activeSession ? JSON.parse(JSON.stringify(activeSession)) : null; },
         getSessions: readSessions,
+        deleteSession: function (id) {
+          if (!id) return false;
+          var next = readSessions().filter(function (item) { return item.id !== id; });
+          var ok = persistSessions(next);
+          if (ok) renderHistory();
+          return ok;
+        },
         isStarting: function () { return Boolean(pendingStart); }
       };
     })();
