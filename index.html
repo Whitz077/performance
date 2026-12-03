@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#111518" />
+  <meta name="theme-color" content="#252d33" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Loop</title>
@@ -24,10 +24,25 @@
       --color-neon-dim: #a3d100;
       --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
-    html, body { background: #111518; color: #F4F6F8; -webkit-tap-highlight-color: transparent; }
-    /* Brilho radial atrás dos círculos (Whoop) */
-    #app, #auth-gate, #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail { background: radial-gradient(circle at 50% 0%, #1C2630 0%, #111518 65%); }
-    #activity-sheet, #activity-picker, #activity-detail { scrollbar-width: thin; scrollbar-color: #2A323B #111518; }
+    @font-face {
+      font-family: "DINPro-Bold";
+      src: local("DINPro-Bold"), local("DIN Pro Bold"), local("DINPro Bold"), url("/fonts/DINPro-Bold.woff") format("woff");
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+    }
+    /* Fundo unificado em 100% das páginas */
+    html, body {
+      background: linear-gradient(180deg, #252d33 0%, #20272c 48%, #171d21 100%) fixed !important;
+      color: #F4F6F8;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 100%;
+    }
+    #app, #auth-gate { background: transparent !important; }
+    #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail, #sleep-detail-page {
+      background: linear-gradient(180deg, #252d33 0%, #20272c 48%, #171d21 100%);
+    }
+    #activity-sheet, #activity-picker, #activity-detail, #sleep-detail-page { scrollbar-width: thin; scrollbar-color: #2A323B #111518; }
     #activity-detail::-webkit-scrollbar { width: 8px; }
     #activity-detail::-webkit-scrollbar-track { background: #111518; }
     #activity-detail::-webkit-scrollbar-thumb { background: #2A323B; border-radius: 9999px; }
@@ -40,6 +55,144 @@
     }
     .ad-carousel { scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch; }
     .ad-carousel::-webkit-scrollbar { display: none; }
+    .sleep-range-key {
+      display: inline-block;
+      width: 15px;
+      height: 14px;
+      border-inline: 1px dashed rgba(255,255,255,.65);
+      background: rgba(255,255,255,.12);
+    }
+    .sleep-phase-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .sleep-phase { padding: 11px 13px 14px; border-radius: 14px; background: #2b2e33; }
+    .sleep-phase-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sleep-phase-label { display: flex; align-items: baseline; gap: 9px; margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .sleep-phase-percent { font-size: 11px; font-weight: 700; letter-spacing: 0; color: var(--sleep-phase-color); }
+    .sleep-phase-time { color: #f4f6f8; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .sleep-phase-track {
+      position: relative;
+      height: 18px;
+      margin-top: 10px;
+      border-radius: 2px;
+      background: repeating-linear-gradient(130deg, #42474c 0 3px, #34383e 3px 6px);
+    }
+    .sleep-phase-fill { height: 100%; border-radius: 2px; background: var(--sleep-phase-color); transform-origin: left; }
+    .sleep-typical-marker {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      min-width: 2px;
+      border-inline: 1px dashed rgba(255,255,255,.7);
+      background: rgba(255,255,255,.12);
+      pointer-events: none;
+    }
+    .sleep-metrics { margin-top: 27px; }
+    .sleep-metrics-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .sleep-metrics-title { margin: 0; color: #f4f6f8; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .sleep-metrics-comparison { color: #92969c; font-size: 9px; font-weight: 750; letter-spacing: .08em; text-align: right; text-transform: uppercase; }
+    .sleep-metrics-carousel {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      margin-top: 10px;
+      padding-bottom: 4px;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      touch-action: pan-x pan-y;
+    }
+    .sleep-metrics-carousel:focus-visible { outline: 1px solid rgba(255,255,255,.65); outline-offset: 3px; border-radius: 16px; }
+    .sleep-metric-card {
+      flex: 0 0 calc(50% - 5px);
+      min-width: 168px;
+      min-height: 122px;
+      padding: 15px 15px 18px;
+      border-radius: 16px;
+      background: #23262b;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      scroll-snap-align: start;
+    }
+    .sleep-metric-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: #8f959d;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .sleep-metric-label svg { width: 18px; height: 20px; flex-shrink: 0; color: #8f959d; }
+    .sleep-metric-value { display: flex; align-items: baseline; gap: 5px; margin: 22px 0 0; color: #f4f6f8; }
+    .sleep-metric-number { font-size: 38px; font-weight: 750; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+    .sleep-metric-unit { font-size: 14px; font-weight: 600; color: #e2e6eb; }
+    .sleep-metric-unit.is-percent { font-size: 22px; font-weight: 700; margin-left: 1px; }
+    #activity-detail[data-detail-type="sleep"] {
+      --sleep-detail-accent: #79a3c2;
+    }
+    #activity-detail[data-detail-type="sleep"] :is(
+      #ad-main-value, #ad-main-delta, #ad-range, #ad-duration,
+      #ad-chart-start, #ad-chart-end, #ad-chart-y-labels,
+      .sleep-phase-time, .sleep-phase-percent, .sleep-metric-number,
+      .sleep-metric-unit.is-percent
+    ) {
+      font-family: "DINPro-Bold", "DIN Pro", "Bahnschrift", "Arial Narrow", sans-serif;
+      font-style: normal;
+      font-weight: 700;
+      font-synthesis: none;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+      letter-spacing: -.025em;
+    }
+    #activity-detail[data-detail-type="sleep"] #ad-main-value {
+      color: var(--sleep-detail-accent);
+      font-size: 2rem;
+      letter-spacing: -.035em;
+    }
+    #activity-detail[data-detail-type="sleep"] #ad-chart-line { stroke: var(--sleep-detail-accent); }
+    #activity-detail[data-detail-type="sleep"] #ad-area stop { stop-color: var(--sleep-detail-accent); }
+    #activity-detail[data-detail-type="sleep"] :is(#ad-chart-dot-start, #ad-chart-dot-end) { fill: var(--sleep-detail-accent); }
+    /* Página própria de detalhes do sono: mesmas cores e tipografia do diálogo. */
+    #sleep-detail-page {
+      --sleep-detail-accent: #79a3c2;
+    }
+    #sleep-detail-page :is(
+      #sdp-main-value, #sdp-range, #sdp-duration,
+      #sdp-chart-start, #sdp-chart-end, #sdp-chart-y-labels,
+      .sleep-phase-time, .sleep-phase-percent, .sleep-metric-number,
+      .sleep-metric-unit.is-percent
+    ) {
+      font-family: "DINPro-Bold", "DIN Pro", "Bahnschrift", "Arial Narrow", sans-serif;
+      font-style: normal;
+      font-weight: 700;
+      font-synthesis: none;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+      letter-spacing: -.025em;
+    }
+    #sleep-detail-page #sdp-main-value {
+      color: var(--sleep-detail-accent);
+      font-size: 2rem;
+      letter-spacing: -.035em;
+    }
+    #sleep-detail-page #sdp-score-ring { filter: drop-shadow(0 10px 28px rgba(121,163,194,.16)); }
+    #sleep-detail-page #sdp-score-progress { transition: stroke-dashoffset .5s ease, opacity .25s ease; }
+    #sleep-detail-page #sdp-score-value {
+      font-family: "DINPro-Bold", "DIN Pro", Bahnschrift, "Arial Narrow", sans-serif;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+      letter-spacing: -.045em;
+    }
+    #sleep-detail-page #sdp-score-ring img { filter: drop-shadow(0 2px 8px rgba(0,0,0,.35)); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sleep-phase-fill { animation: sleep-phase-grow .45s ease-out both; }
+      .sleep-phase:nth-child(2) .sleep-phase-fill { animation-delay: .04s; }
+      .sleep-phase:nth-child(3) .sleep-phase-fill { animation-delay: .08s; }
+      .sleep-phase:nth-child(4) .sleep-phase-fill { animation-delay: .12s; }
+    }
+    @keyframes sleep-phase-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     #picker-tabs::-webkit-scrollbar { display: none; }
     #activity-sheet::-webkit-scrollbar, #activity-picker::-webkit-scrollbar { width: 8px; }
     #activity-sheet::-webkit-scrollbar-track, #activity-picker::-webkit-scrollbar-track { background: #111518; }
@@ -58,35 +211,52 @@
     #save-feedback[data-kind="error"] { color: #fca5a5; }
     #save-feedback[data-kind="warning"] { color: #fcd34d; }
     #save-feedback[data-kind="info"] { color: #94a3b8; }
+    body.settings-home-page #app-header { display: none !important; }
+    body.settings-home-page #main-content { padding-top: 14px !important; }
+    body.settings-home-page #settings-panel {
+      max-width: 480px;
+      min-height: calc(100dvh - 82px);
+      margin-inline: auto;
+    }
+    .settings-home-link {
+      min-height: 44px;
+      border: 1px solid rgba(255,255,255,.035);
+      background: linear-gradient(110deg, #394146 0%, #343b40 62%, #30373c 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.035), 0 3px 10px rgba(0,0,0,.08);
+    }
+    .settings-home-link:hover { background: linear-gradient(110deg, #424a50 0%, #3a4247 62%, #353d42 100%); }
+    .settings-home-icon { color: #879197; }
+    .settings-home-title { color: #c4cbd0; letter-spacing: .14em; }
     input[type=number] { appearance: textfield; }
     input[type=number]::-webkit-outer-spin-button,
     input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     #sleep-score-progress,
     #recovery-score-progress { transition: stroke-dashoffset .45s ease, stroke .3s ease, opacity .2s ease; }
-    #device-visual {
-      background: radial-gradient(ellipse at 52% 45%, #42474c 0%, #2e3237 48%, #1b1e22 100%);
+    #header-battery { touch-action: manipulation; }
+    /* Tela Gerenciar Loop: ocupa a viewport, sem header nem barra inferior. */
+    body.loop-device-page #app-header,
+    body.loop-device-page #app-bottom-nav { display: none !important; }
+    body.loop-device-page #main-content { padding: 0 !important; }
+    body.loop-device-page #sync-panel {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      margin-inline: auto;
+      background: transparent;
     }
-    @media (prefers-reduced-motion: no-preference) {
-      #device-image { animation: device-reveal .45s ease-out both; }
-      #device-details { animation: device-reveal .35s ease-out .08s both; }
+    body.loop-device-page #sync-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: linear-gradient(to bottom, transparent, black 30%, black 80%, transparent);
     }
-    @keyframes device-reveal {
-      from { opacity: 0; transform: translateY(7px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .device-battery-led {
-      display: block;
-      background: #32383f;
-      border: 1px solid rgba(255,255,255,.08);
-      box-shadow: inset 0 0 4px rgba(0,0,0,.5);
-    }
-    .device-battery-led.is-on {
-      background: #c6ff00;
-      border-color: rgba(198,255,0,.6);
-      box-shadow: 0 0 8px rgba(198,255,0,.55), 0 0 2px rgba(198,255,0,.9);
-    }
-    .device-battery-led.is-low { background: #F5A623; border-color: rgba(245,166,35,.6); box-shadow: 0 0 8px rgba(245,166,35,.5); }
-    .device-battery-led.is-critical { background: #FF3B30; border-color: rgba(255,59,48,.6); box-shadow: 0 0 8px rgba(255,59,48,.5); }
+    .device-tab[aria-selected="true"] { color: #F4F6F8; border-color: #F4F6F8; }
+    .device-tab { touch-action: manipulation; }
+    #device-battery-fill { transition: height .35s ease, background-color .3s ease; }
     .grid-bg {
       background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
       background-size: 24px 24px;
@@ -97,12 +267,12 @@
   </style>
 </head>
 
-<body class="font-sans text-white antialiased min-h-screen bg-graphite-900">
+<body class="font-sans text-white antialiased min-h-screen">
 
   <!-- Tela de entrada/criação de conta (aparece só no modo nuvem) -->
   <div id="auth-gate" hidden></div>
 
-  <div id="app" class="relative w-full min-h-screen bg-graphite-900" hidden>
+  <div id="app" class="relative w-full min-h-screen" hidden>
 
     <!-- ============ HEADER ============ -->
     <header id="app-header"
@@ -110,7 +280,7 @@
       <div class="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center">
 
         <a id="athlete-selector" href="#configuracoes" aria-label="Configurações do perfil"
-          class="col-start-1 flex size-[30px] items-center justify-center justify-self-start overflow-hidden rounded-full border-[1.5px] border-white bg-[#101518] text-white focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-2 active:scale-95 transition">
+          class="col-start-1 flex size-[30px] items-center justify-center justify-self-start overflow-hidden rounded-full bg-[#101518] text-white focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-2 active:scale-95 transition">
           <img id="header-avatar" alt="" width="96" height="96" class="size-full object-cover" hidden />
           <svg id="header-avatar-icon" class="size-4" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
         </a>
@@ -128,20 +298,18 @@
           </button>
         </div>
 
-        <!-- Bateria da pulseira (canto superior direito) -->
-        <div id="header-battery" class="col-start-3 flex items-center gap-1.5 justify-self-end" title="Bateria da pulseira">
-          <span id="header-battery-leds" class="flex items-center gap-0.5" role="img" aria-label="Bateria: aguardando leitura">
-            <span class="device-battery-led h-2.5 w-[3px] rounded-[1px]" data-level="1"></span>
-            <span class="device-battery-led h-2.5 w-[3px] rounded-[1px]" data-level="2"></span>
-            <span class="device-battery-led h-2.5 w-[3px] rounded-[1px]" data-level="3"></span>
-            <span class="device-battery-led h-2.5 w-[3px] rounded-[1px]" data-level="4"></span>
-            <span class="device-battery-led h-2.5 w-[3px] rounded-[1px]" data-level="5"></span>
+        <!-- Bateria da pulseira (canto superior direito) — somente percentual real (0x0200).
+             Atalho para a página Gerenciar Loop (#sincronizar). -->
+        <a id="header-battery" href="#sincronizar" data-return-to="#inicio" aria-label="Gerenciar Loop" title="Bateria da pulseira" class="col-start-3 flex items-center gap-1.5 justify-self-end rounded-lg focus-visible:outline-2 focus-visible:outline-neon focus-visible:outline-offset-2 active:scale-95 transition">
+          <span id="header-battery-percent" class="text-[11px] font-bold tabular-nums text-white/80">—%</span>
+          <span id="header-battery-charging" class="hidden text-[#F5A623]" title="Carregando">
+            <svg class="size-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
           </span>
           <svg class="size-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M9 2h7c2.7 0 3.6 4.3 2.9 10.1-.7 5.3-2.5 9.9-5 9.9h-7c-2.7 0-3.6-4.3-2.9-10.1C4.7 6.6 6.5 2 9 2Z"/>
             <path d="M16 2c-2.5 0-4.3 4.6-5 9.9-.7 5.8.2 10.1 2.9 10.1M5 15.5h5.6"/>
           </svg>
-        </div>
+        </a>
 
         <!-- Status de sincronização (oculto em todas as telas) -->
         <div id="sync-badge" hidden
@@ -242,201 +410,283 @@
         </section>
 
         <section id="settings-panel" aria-labelledby="settings-heading" hidden>
-          <div class="mb-5 lg:mb-7">
-            <h2 id="settings-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Configurações</h2>
-            <p class="text-xs lg:text-sm text-white/40">Gerencie os dados do perfil do atleta.</p>
+          <div class="mb-5 pt-1">
+            <h2 id="settings-heading" tabindex="-1" class="settings-home-title text-[13px] font-extrabold uppercase outline-none">Perfil e Configurações</h2>
           </div>
 
-          <article id="card-edit-profile" class="rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 lg:p-8 max-w-3xl">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-5 h-5 text-[#1D68D8]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L6.832 19.82a4.5 4.5 0 0 1-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 0 1 1.13-1.897L16.862 4.487Zm0 0L19.5 7.125"/></svg>
-              <h3 class="text-sm lg:text-base font-semibold">Editar perfil</h3>
+          <nav class="max-w-[480px] space-y-2" aria-label="Seções de configurações">
+            <a href="#minha-conta"
+              class="settings-home-link flex items-center gap-4 rounded-[14px] px-4 py-2.5 transition focus-visible:outline-2 focus-visible:outline-white/70 active:scale-[.99]">
+              <svg class="settings-home-icon size-6 shrink-0" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="12" r="4"/><path d="M8 26a8 8 0 0 1 16 0"/></svg>
+              <span class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/90">Minha Conta</span>
+            </a>
+            <a href="#sincronizar" data-return-to="#configuracoes"
+              class="settings-home-link flex items-center gap-4 rounded-[14px] px-4 py-2.5 transition focus-visible:outline-2 focus-visible:outline-white/70 active:scale-[.99]">
+              <svg class="settings-home-icon size-6 shrink-0" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3h8l2 7v13l-2 6h-8l-2-6V10l2-7Z"/><path d="M10 10h12M10 22h12M13 14v4M18 14v4"/><circle cx="25" cy="23" r="4" fill="#343b40"/><path d="M25 20.5v5M22.5 23h5"/></svg>
+              <span class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/90">Config. do Dispositivo</span>
+            </a>
+            <a href="#ajustes-app"
+              class="settings-home-link flex items-center gap-4 rounded-[14px] px-4 py-2.5 transition focus-visible:outline-2 focus-visible:outline-white/70 active:scale-[.99]">
+              <svg class="settings-home-icon size-6 shrink-0" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5h12v22H7V8h3"/><path d="M10 5v6h12V5M12 17h8M12 21h6"/><path d="m21 25 5-5 2 2-5 5-3 1Z"/></svg>
+              <span class="text-[12px] font-bold uppercase tracking-[0.14em] text-white/90">Ajustes do APP</span>
+            </a>
+          </nav>
+        </section>
+
+        <!-- ============ PÁGINA: MEU PERFIL ============ -->
+        <section id="settings-account-panel" aria-labelledby="account-heading" hidden>
+          <a href="#configuracoes" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 -ml-2 text-xs font-semibold text-white/65 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#0A58CA]">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            Configurações
+          </a>
+          <div class="mt-1 mb-5 lg:mb-7">
+            <h2 id="account-heading" tabindex="-1" class="text-lg md:text-xl lg:text-2xl font-extrabold outline-none">Meu Perfil</h2>
+            <p class="text-xs lg:text-sm text-white/40 mt-1">Foto, nome, peso e altura usados nos cálculos do app.</p>
+          </div>
+
+          <div class="max-w-3xl overflow-hidden rounded-2xl border border-white/5 bg-graphite-800">
+            <div class="flex flex-col items-center px-5 pt-7 pb-6 text-center">
+              <div class="relative">
+                <div class="size-28 overflow-hidden rounded-full bg-graphite-700 border border-white/10 flex items-center justify-center text-white/40">
+                  <img id="avatar-preview" alt="Prévia da foto do atleta" width="112" height="112" class="size-full object-cover" hidden />
+                  <svg id="avatar-placeholder" class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+                </div>
+                <button id="btn-change-photo" type="button" aria-label="Trocar foto do perfil" aria-describedby="photo-help"
+                  class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-[#0A58CA] text-white flex items-center justify-center hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-4 active:scale-95 transition border-2 border-graphite-800">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h4l2-3h4l2 3h4v13H4Z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
+                <input id="input-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar foto do perfil" hidden />
+              </div>
+              <p class="mt-4 text-sm font-bold text-white">Trocar foto</p>
+              <p id="photo-help" class="mt-1 text-[11px] text-white/45">JPG, PNG ou WebP de até 5 MB.</p>
+              <button id="btn-remove-photo" type="button" class="mt-2 text-[11px] font-medium text-white/55 hover:text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-neon transition">Remover foto</button>
             </div>
 
-            <form id="form-edit-profile" class="mt-6 space-y-6">
-              <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-                <div class="relative w-24 h-24 lg:w-28 lg:h-28 shrink-0">
-                  <div class="w-full h-full rounded-full bg-graphite-700 border border-white/10 overflow-hidden flex items-center justify-center text-white/40">
-                    <img id="avatar-preview" alt="Prévia da foto do atleta" width="112" height="112" class="w-full h-full object-cover" hidden />
-                    <svg id="avatar-placeholder" class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
-                  </div>
-                  <button id="btn-change-photo" type="button" aria-label="Trocar foto do perfil" aria-describedby="photo-help"
-                    class="absolute -bottom-1 -right-1 w-10 h-10 rounded-full bg-[#0A58CA] text-white flex items-center justify-center hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-4 active:scale-95 transition border-2 border-graphite-800">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h4l2-3h4l2 3h4v13H4Z"/><circle cx="12" cy="13" r="4"/></svg>
-                  </button>
-                  <input id="input-avatar" name="avatar" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Selecionar foto do perfil" hidden />
-                </div>
-                <div class="min-w-0">
-                  <p class="text-sm font-semibold">Foto do perfil</p>
-                  <p id="photo-help" class="text-xs text-white/45 mt-1">Clique na câmera. JPG, PNG ou WebP de até 5 MB.</p>
-                  <button id="btn-remove-photo" type="button" class="mt-2.5 text-xs font-medium text-white/55 hover:text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-neon transition">Remover foto</button>
-                </div>
+            <form id="form-edit-profile" class="space-y-4 border-t border-white/5 p-4 md:p-6 lg:p-8">
+              <div>
+                <label for="input-name" class="mb-1.5 block text-[11px] font-bold uppercase tracking-widest text-white/50">Nome</label>
+                <input id="input-name" name="name" type="text" autocomplete="name" maxlength="80" required value="João" placeholder="Nome do atleta" class="w-full rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3 text-base font-bold text-white placeholder-white/20 outline-none transition focus:border-[#0A58CA]" />
               </div>
-
-              <div class="h-px bg-white/5"></div>
-
-              <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
-                <label for="input-name" class="block text-xs font-medium text-white/60 mb-1.5">Nome</label>
-                <input id="input-name" name="name" type="text" autocomplete="name" maxlength="80" required value="João" placeholder="Nome do atleta" class="w-full bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
-                  <label for="input-weight" class="block text-xs font-medium text-white/60 mb-1.5">Peso (kg)</label>
-                  <div class="flex items-baseline gap-2">
-                    <input id="input-weight" name="weight" type="number" inputmode="decimal" step="0.1" min="1" max="500" required value="90" class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white outline-none" />
-                    <span class="text-sm font-semibold text-[#1D68D8]" aria-hidden="true">kg</span>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="input-weight" class="mb-1.5 block text-[11px] font-bold uppercase tracking-widest text-white/50">Peso</label>
+                  <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3 transition focus-within:border-[#0A58CA]">
+                    <input id="input-weight" name="weight" type="number" inputmode="decimal" step="0.1" min="1" max="500" required value="90" class="w-full min-w-0 bg-transparent text-base font-bold text-white outline-none" />
+                    <span class="text-xs font-bold text-[#1D68D8]" aria-hidden="true">kg</span>
                   </div>
                 </div>
-                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
-                  <label for="input-height" class="block text-xs font-medium text-white/60 mb-1.5">Altura (cm)</label>
-                  <div class="flex items-baseline gap-2">
-                    <input id="input-height" name="height" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="186" class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white outline-none" />
-                    <span class="text-sm font-semibold text-[#1D68D8]" aria-hidden="true">cm</span>
+                <div>
+                  <label for="input-height" class="mb-1.5 block text-[11px] font-bold uppercase tracking-widest text-white/50">Altura</label>
+                  <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3 transition focus-within:border-[#0A58CA]">
+                    <input id="input-height" name="height" type="number" inputmode="decimal" step="0.1" min="30" max="300" required value="186" class="w-full min-w-0 bg-transparent text-base font-bold text-white outline-none" />
+                    <span class="text-xs font-bold text-[#1D68D8]" aria-hidden="true">cm</span>
                   </div>
                 </div>
               </div>
-
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-                <button id="btn-save-profile" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#0A58CA] text-white font-extrabold text-sm tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-4 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4 4L21 7"/></svg>
-                  <span id="save-button-label">Salvar alterações</span>
-                </button>
-                <a id="btn-cancel-profile" href="#inicio" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-graphite-700 border border-white/5 text-white/70 hover:text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98] transition text-center text-sm font-semibold">Cancelar</a>
-              </div>
+              <button id="btn-save-profile" type="submit" class="w-full px-7 py-3.5 rounded-2xl bg-[#0A58CA] text-white font-extrabold text-sm tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-4 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4 4L21 7"/></svg>
+                <span id="save-button-label">Salvar alterações</span>
+              </button>
+              <a id="btn-cancel-profile" href="#inicio" class="block w-full px-7 py-3 rounded-2xl text-center text-xs font-semibold text-white/60 hover:text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">Cancelar</a>
               <p id="save-feedback" role="status" aria-live="polite" aria-atomic="true" class="text-sm leading-relaxed" hidden></p>
-              <p class="text-xs text-white/45 leading-relaxed">Com a conta conectada, o perfil e as metas são sincronizados com a nuvem. Alterações offline aguardam conexão.</p>
+              <p class="text-[11px] text-white/40 leading-relaxed">Com a conta conectada, o perfil e as metas são sincronizados com a nuvem. Alterações offline aguardam conexão.</p>
             </form>
-          </article>
+          </div>
 
-          <!-- ============ CARD: METAS PESSOAIS ============ -->
-          <article id="card-personal-goals" class="mt-4 lg:mt-6 rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 lg:p-8 max-w-3xl">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-5 h-5 text-[#1D68D8]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
-              <h3 class="text-sm lg:text-base font-semibold">Metas Pessoais</h3>
-            </div>
-            <p class="text-xs lg:text-sm text-white/45 mt-1">Defina objetivos para acompanhar sua evolução.</p>
-
-            <form id="form-personal-goals" class="mt-6 space-y-6">
-              <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4 max-w-xs">
-                <label for="input-sleep-goal" class="block text-xs font-medium text-white/60 mb-1.5">Meta de sono (horas)</label>
-                <div class="flex items-baseline gap-2">
-                  <input id="input-sleep-goal" name="sleep_goal" type="number" inputmode="decimal" step="0.5" min="0.5" max="24" placeholder="8"
-                    class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
-                  <span class="text-sm font-semibold text-[#1D68D8]" aria-hidden="true">h</span>
-                </div>
-              </div>
-
-              <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
-                <button id="btn-save-goals" type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#0A58CA] text-white font-extrabold text-sm tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-4 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4 4L21 7"/></svg>
-                  <span id="save-goals-label">Salvar meta</span>
-                </button>
-              </div>
-              <p id="goals-feedback" role="status" aria-live="polite" aria-atomic="true" class="text-sm leading-relaxed" hidden></p>
-            </form>
-          </article>
-          <!-- ============ CARD: ESFORÇO (EXPERIMENTAL) ============ -->
-          <article id="card-effort-settings" class="mt-4 lg:mt-6 rounded-2xl bg-graphite-800 border border-white/5 p-4 md:p-6 lg:p-8 max-w-3xl">
-            <div class="flex items-center gap-2.5">
-              <svg class="w-5 h-5 text-[#1D68D8]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5h4l2.2-5.5 3.6 10 2.2-5.5H21"/></svg>
-              <h3 class="text-sm lg:text-base font-semibold">Esforço (experimental)</h3>
-            </div>
-            <p class="text-xs lg:text-sm text-white/45 mt-1">Parâmetros do cálculo de Esforço 0–21 (FC por zonas + RPE). Modelo próprio, ainda não validado; ajuste K conforme a calibração com sessões reais.</p>
-            <form id="form-effort-settings" class="mt-6 space-y-6">
-              <div class="grid gap-3 sm:grid-cols-2 max-w-xl">
-                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
-                  <label for="input-effort-k" class="block text-xs font-medium text-white/60 mb-1.5">Constante K (saturação)</label>
-                  <input id="input-effort-k" type="number" inputmode="decimal" step="1" min="5" max="600" placeholder="60"
-                    class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
-                </div>
-                <div class="rounded-2xl bg-graphite-900/60 border border-white/5 focus-within:border-neon/60 transition p-4">
-                  <label for="input-effort-coverage" class="block text-xs font-medium text-white/60 mb-1.5">Cobertura mínima de FC</label>
-                  <div class="flex items-baseline gap-2">
-                    <input id="input-effort-coverage" type="number" inputmode="decimal" step="5" min="5" max="100" placeholder="60"
-                      class="w-full min-w-0 bg-transparent text-lg lg:text-xl font-bold text-white placeholder-white/20 outline-none" />
-                    <span class="text-sm font-semibold text-[#1D68D8]" aria-hidden="true">%</span>
-                  </div>
-                </div>
-              </div>
-              <button type="submit" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#0A58CA] text-white font-extrabold text-sm tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-2 active:scale-[.98] transition">Salvar parâmetros</button>
-              <p id="effort-settings-feedback" role="status" aria-live="polite" class="text-sm leading-relaxed" hidden></p>
-            </form>
-          </article>
-
-          <!-- ============ CARD: CONTA (SAIR) ============ -->
-          <div id="settings-account-wrap" class="mt-4 lg:mt-6 max-w-3xl">
-            <button id="btn-sign-out" type="button" hidden class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl bg-graphite-800 border border-white/10 text-sm font-semibold text-white/80 hover:text-white hover:bg-graphite-700 focus-visible:outline-2 focus-visible:outline-[#0A58CA] active:scale-[.98] disabled:opacity-50 transition">
-              <svg class="w-5 h-5 shrink-0 text-white/60" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M10 12h10m-4-4 4 4-4 4"/></svg>
+          <div id="settings-account-wrap" class="mt-5 flex flex-col items-center max-w-3xl">
+            <button id="btn-sign-out" type="button" hidden class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-white/10 bg-graphite-800 text-xs font-semibold text-white/70 hover:text-white hover:bg-graphite-700 hover:border-white/20 focus-visible:outline-2 focus-visible:outline-[#0A58CA] active:scale-[.98] disabled:opacity-50 transition">
+              <svg class="size-3.5 shrink-0 text-white/50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M10 12h10m-4-4 4 4-4 4"/></svg>
               <span>Sair da conta</span>
             </button>
-            <p id="nav-account-feedback" role="status" class="mt-2.5 text-xs text-red-300" hidden></p>
+            <p id="nav-account-feedback" role="status" class="mt-2 text-xs text-red-300" hidden></p>
+          </div>
+        </section>
+
+        <!-- ============ PÁGINA: AJUSTES DO APP ============ -->
+        <section id="settings-app-panel" aria-labelledby="appsettings-heading" hidden>
+          <a href="#configuracoes" class="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 -ml-2 text-xs font-semibold text-white/65 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-[#0A58CA]">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            Configurações
+          </a>
+          <div class="mt-1 mb-5 lg:mb-7">
+            <h2 id="appsettings-heading" tabindex="-1" class="text-lg md:text-xl lg:text-2xl font-extrabold outline-none">Ajustes do APP</h2>
+            <p class="text-xs lg:text-sm text-white/40 mt-1">Metas pessoais e parâmetros do cálculo de esforço.</p>
           </div>
 
+          <article id="card-personal-goals" class="max-w-3xl rounded-2xl border border-white/5 bg-graphite-800 p-5 md:p-7">
+            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1D68D8]">01 · Metas</p>
+            <h3 class="mt-1.5 text-base lg:text-lg font-extrabold text-white">Mudar metas pessoais</h3>
+            <p class="text-xs lg:text-sm text-white/45 mt-1">Defina objetivos para acompanhar sua evolução.</p>
+            <form id="form-personal-goals" class="mt-5">
+              <label for="input-sleep-goal" class="mb-1.5 block text-[11px] font-bold uppercase tracking-widest text-white/50">Meta de sono</label>
+              <div class="flex items-center gap-3">
+                <div class="flex flex-1 items-center gap-2 rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3 transition focus-within:border-[#0A58CA]">
+                  <input id="input-sleep-goal" name="sleep_goal" type="number" inputmode="decimal" step="0.5" min="0.5" max="24" placeholder="8"
+                    class="w-full min-w-0 bg-transparent text-2xl font-extrabold tabular-nums text-white placeholder-white/20 outline-none" />
+                  <span class="text-sm font-bold text-[#1D68D8]" aria-hidden="true">h</span>
+                </div>
+                <button id="btn-save-goals" type="submit" class="shrink-0 px-6 py-3.5 rounded-xl bg-[#0A58CA] text-white font-extrabold text-xs tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-2 disabled:opacity-50 disabled:cursor-wait active:scale-[.98] transition flex items-center justify-center gap-2">
+                  <span id="save-goals-label">Salvar</span>
+                </button>
+              </div>
+              <p id="goals-feedback" role="status" aria-live="polite" aria-atomic="true" class="mt-3 text-sm leading-relaxed" hidden></p>
+            </form>
+          </article>
+
+          <article id="card-effort-settings" class="mt-4 lg:mt-6 max-w-3xl rounded-2xl border border-white/5 bg-graphite-800 p-5 md:p-7">
+            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#1D68D8]">02 · Esforço 0–21</p>
+            <h3 class="mt-1.5 text-base lg:text-lg font-extrabold text-white">Constante e cobertura mínima do esforço</h3>
+            <p class="text-xs lg:text-sm text-white/45 mt-1">FC por zonas + RPE. Modelo próprio, ainda não validado; ajuste K conforme a calibração com sessões reais.</p>
+            <form id="form-effort-settings" class="mt-5">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3.5 transition focus-within:border-[#0A58CA]">
+                  <label for="input-effort-k" class="block text-[11px] font-bold uppercase tracking-widest text-white/50">Constante K</label>
+                  <input id="input-effort-k" type="number" inputmode="decimal" step="1" min="5" max="600" placeholder="60"
+                    class="mt-1 w-full min-w-0 bg-transparent text-2xl font-extrabold tabular-nums text-white placeholder-white/20 outline-none" />
+                  <p class="mt-1 text-[10px] text-white/35">Saturação · 5 a 600</p>
+                </div>
+                <div class="rounded-xl border border-white/10 bg-graphite-900/60 px-4 py-3.5 transition focus-within:border-[#0A58CA]">
+                  <label for="input-effort-coverage" class="block text-[11px] font-bold uppercase tracking-widest text-white/50">Cobertura mín. FC</label>
+                  <div class="mt-1 flex items-baseline gap-1.5">
+                    <input id="input-effort-coverage" type="number" inputmode="decimal" step="5" min="5" max="100" placeholder="60"
+                      class="w-full min-w-0 bg-transparent text-2xl font-extrabold tabular-nums text-white placeholder-white/20 outline-none" />
+                    <span class="text-sm font-bold text-[#1D68D8]" aria-hidden="true">%</span>
+                  </div>
+                  <p class="mt-1 text-[10px] text-white/35">Mínimo · 5 a 100%</p>
+                </div>
+              </div>
+              <button type="submit" class="mt-4 w-full sm:w-auto px-7 py-3.5 rounded-xl bg-[#0A58CA] text-white font-extrabold text-xs tracking-wide uppercase hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-2 active:scale-[.98] transition">Salvar parâmetros</button>
+              <p id="effort-settings-feedback" role="status" aria-live="polite" class="mt-3 text-sm leading-relaxed" hidden></p>
+            </form>
+          </article>
         </section>
 
         <section id="sync-panel" aria-labelledby="sync-heading" hidden>
           <h2 id="sync-heading" tabindex="-1" class="sr-only">Gerenciar Loop</h2>
 
-          <div id="sync-overview" class="pt-2">
-          <!-- Painel do dispositivo Loop Life (somente visual) -->
-          <article id="device-card" aria-labelledby="device-name" class="grid max-w-5xl overflow-hidden rounded-2xl border border-white/5 bg-graphite-800 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-            <div id="device-visual" class="grid place-items-center border-b border-white/5 px-8 py-7 sm:border-b-0 sm:border-r sm:py-9">
-              <div id="device-image" role="img" aria-label="Pulseira preta de tecido" draggable="false"
-                oncontextmenu="return false"
-                class="w-full max-w-[10rem] sm:max-w-[13rem] lg:max-w-[17rem] aspect-[586/672] select-none drop-shadow-[0_16px_24px_rgba(0,0,0,0.45)]"
-                style="background-image:url('https://cdn.shopify.com/s/files/1/0520/9420/6127/products/WHOOP-Shopify-BANDs-800x800-SuperKnit-Onyx.png?v=1663100153'); background-size:contain; background-position:center; background-repeat:no-repeat;">
-              </div>
+          <div id="sync-overview" class="flex min-h-[100dvh] flex-col">
+            <div id="sync-page-header" class="grid grid-cols-[32px_minmax(0,1fr)_32px] items-center gap-2 px-5 pt-5">
+              <a id="btn-device-close" href="#inicio" aria-label="Fechar e voltar para o painel" title="Fechar"
+                class="inline-flex size-8 items-center justify-center rounded-full text-white/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-neon active:scale-95">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </a>
+              <p class="text-center text-[10px] font-bold uppercase tracking-[0.28em] text-white/85">Device Settings</p>
+              <span class="inline-flex size-8 items-center justify-center justify-self-end text-white/70" aria-hidden="true">
+                <svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".8" fill="currentColor" stroke="none"/></svg>
+              </span>
             </div>
 
-            <div id="device-details" class="min-w-0 p-5 sm:p-6 lg:p-8">
-              <div>
-                <p class="text-[11px] font-medium uppercase tracking-widest text-white/50">Dispositivo</p>
-                <h3 id="device-name" class="mt-1 text-xl font-extrabold leading-tight tracking-tight lg:text-2xl">Loop Life</h3>
-                <p id="device-status" class="mt-1.5 flex items-center gap-2 text-xs font-medium text-white/50">
-                  <span id="device-status-dot" class="h-1.5 w-1.5 shrink-0 rounded-full bg-white/30" aria-hidden="true"></span>
+            <div class="mt-7 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 px-5">
+              <div class="min-w-0">
+                <p id="device-status" class="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-white/45">
                   <span id="device-status-text">Não conectado</span>
                 </p>
+                <div id="device-name-view" class="mt-1.5 flex min-w-0 items-center gap-2">
+                  <h3 id="device-name" class="truncate text-[22px] font-extrabold leading-tight tracking-tight text-white">Loop Life</h3>
+                  <button id="btn-edit-device-name" type="button" aria-label="Editar nome da pulseira" title="Editar nome"
+                    class="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-white/55 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-neon active:scale-95">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+                  </button>
+                </div>
+                <form id="form-device-name" hidden class="mt-2 flex flex-wrap items-center gap-2">
+                  <label for="device-name-input" class="sr-only">Nome da pulseira</label>
+                  <input id="device-name-input" name="device-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"
+                    class="min-w-[9rem] flex-1 rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-sm font-bold text-white outline-none transition focus:border-neon/70" />
+                  <button type="submit" class="rounded-lg bg-neon px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-graphite-950 transition hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon">Salvar</button>
+                  <button id="btn-cancel-device-name" type="button" class="rounded-lg border border-white/15 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-neon">Cancelar</button>
+                </form>
+                <p id="device-name-feedback" role="status" aria-live="polite" class="mt-2 text-[11px] font-medium text-red-300" hidden></p>
               </div>
 
-              <dl class="mt-5 divide-y divide-white/10 border-y border-white/10 text-sm">
-                <div class="flex items-center justify-between gap-3 py-3">
-                  <dt class="font-medium text-white/60">Bateria</dt>
-                  <dd class="flex items-center gap-2.5">
-                    <span id="device-battery-autonomy" class="text-xs font-bold tabular-nums text-white/45" aria-label="Autonomia restante estimada">—</span>
-                    <span id="device-battery-leds" class="inline-flex items-center gap-1.5" role="img" aria-label="Bateria: aguardando leitura">
-                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="1"></span>
-                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="2"></span>
-                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="3"></span>
-                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="4"></span>
-                      <span class="device-battery-led h-4.5 w-2.5 rounded-sm" data-level="5"></span>
-                    </span>
-                  </dd>
+              <div class="flex shrink-0 items-start gap-2 pt-0.5 text-right">
+                <div>
+                  <p class="text-[8px] font-bold uppercase tracking-[0.18em] text-white/45">Last Sync</p>
+                  <p id="device-last-sync" class="mt-1 text-[11px] font-semibold tabular-nums text-white/80">—</p>
+                  <span id="device-last-sync-relative" class="sr-only">Nenhuma sincronização ainda</span>
                 </div>
-                <div class="flex items-center justify-between gap-3 py-3">
-                  <dt class="font-medium text-white/60">Última sincronização</dt>
-                  <dd class="text-right leading-tight">
-                    <span id="device-last-sync" class="block font-semibold tabular-nums text-white/40">—</span>
-                    <span id="device-last-sync-relative" class="mt-1 block text-[11px] text-white/50">Nenhuma sincronização ainda</span>
-                  </dd>
-                </div>
-              </dl>
-
-              <div class="mt-5 grid gap-2 lg:grid-cols-2">
-                <button id="btn-sync-device" type="button" class="rounded-xl bg-[#0A58CA] px-4 py-2.5 text-sm font-bold uppercase tracking-wide text-white transition hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] focus-visible:outline-offset-2 active:scale-[.98] disabled:cursor-wait disabled:opacity-50">Conectar</button>
-                <button id="btn-device-settings" type="button" disabled class="cursor-not-allowed rounded-xl border border-white/5 bg-graphite-700 px-4 py-2.5 text-sm font-semibold text-white/40 disabled:opacity-50 disabled:cursor-not-allowed">Gerenciar dispositivo</button>
+                <span id="device-cloud-icon" class="mt-1 inline-flex size-6 items-center justify-center text-white/70" aria-hidden="true">
+                  <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 5.7 11 3.5 3.5 0 0 0 7 18Z"/><path d="m9.5 14 1.8 1.8 3.4-3.6"/></svg>
+                </span>
               </div>
-              <p id="ble-feedback" role="status" aria-live="polite" class="mt-3 min-h-[1rem] text-xs leading-relaxed text-white/50"></p>
             </div>
-          </article>
 
-          <section id="metrics-history" aria-labelledby="metrics-history-title" class="mt-4 lg:mt-6 max-w-5xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
-            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5">
-              <h4 id="metrics-history-title" class="text-sm font-semibold">Histórico</h4>
-              <div class="flex items-center gap-3">
-                <a id="link-full-history" href="#historico" class="text-[11px] font-semibold text-[#1D68D8] hover:text-[#3B82F6] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#1D68D8] rounded">Histórico completo</a>
-                <span id="metrics-history-count" class="text-[11px] text-white/45">0 registros</span>
+            <div class="mt-6 flex gap-7 border-b border-white/10 px-5" role="tablist" aria-label="Configurações do dispositivo">
+              <button id="device-tab-status" type="button" role="tab" aria-selected="true" aria-controls="device-tab-status-panel"
+                class="device-tab border-b-2 border-neon pb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white transition focus-visible:outline-2 focus-visible:outline-neon">Status</button>
+              <button id="device-tab-advanced" type="button" role="tab" aria-selected="false" aria-controls="device-settings-page"
+                class="device-tab border-b-2 border-transparent pb-2.5 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 transition hover:text-white/70 focus-visible:outline-2 focus-visible:outline-neon">Advanced</button>
+            </div>
+
+            <div id="device-tab-status-panel" role="tabpanel" aria-labelledby="device-tab-status" class="relative flex flex-1 flex-col overflow-hidden">
+              <div class="relative min-h-[360px] flex-1">
+                <div id="device-image" role="img" aria-label="Pulseira Loop Life preta" draggable="false" oncontextmenu="return false"
+                  class="absolute left-[2%] top-1/2 h-[86%] w-[72%] -translate-y-1/2 select-none bg-contain bg-center bg-no-repeat drop-shadow-[0_22px_30px_rgba(0,0,0,0.75)]"
+                  style="background-image:url('/images/loop-band.png');"></div>
+
+                <div class="absolute bottom-16 right-5 flex items-end gap-3">
+                  <div class="text-right">
+                    <div class="flex items-end justify-end gap-1.5">
+                      <span id="device-battery-percent" class="text-[42px] font-extrabold leading-none tabular-nums tracking-tight text-white" role="img" aria-label="Bateria: aguardando leitura">—%</span>
+                      <span id="device-battery-charging" class="hidden pb-1 text-[#F5A623]" title="Carregando">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+                      </span>
+                      <span id="device-battery-full" class="hidden pb-1 text-neon" title="Carga completa">
+                        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 12.5 5 5 10-11"/></svg>
+                      </span>
+                    </div>
+                    <p class="mt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">Loop Life</p>
+                  </div>
+                  <div id="device-battery-track" class="relative mb-1 h-48 w-1 overflow-hidden rounded-full bg-white/15" role="img" aria-label="Bateria: aguardando leitura">
+                    <div id="device-battery-fill" class="absolute inset-x-0 bottom-0 rounded-full bg-[#DFFF3F]" style="height:0%"></div>
+                  </div>
+                </div>
               </div>
+
+              <div class="relative z-10 flex items-center justify-between gap-3 px-5 pb-6 pt-2">
+                <button id="btn-sync-device" type="button" class="rounded-full border border-white/15 bg-black/35 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/85 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-40">Conectar</button>
+                <a href="#historico" class="rounded-full border border-white/15 bg-black/35 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98]">Histórico</a>
+              </div>
+              <p id="ble-feedback" role="status" aria-live="polite" class="px-5 pb-5 min-h-[1rem] text-[11px] leading-relaxed text-white/50"></p>
+              <p id="metrics-feedback" role="status" aria-live="polite" class="px-5 pb-5 text-sm leading-relaxed" hidden></p>
+            </div>
+
+            <div id="device-settings-page" role="tabpanel" aria-labelledby="device-tab-advanced" class="px-5 py-8" hidden>
+              <article class="rounded-2xl border border-white/10 bg-black/25 p-5">
+                <div class="flex items-start justify-between gap-4">
+                  <div class="min-w-0 flex-1">
+                    <h3 id="device-settings-heading" tabindex="-1" class="text-sm font-bold uppercase tracking-widest text-white outline-none">Economia de bateria</h3>
+                    <p class="mt-2 text-xs leading-relaxed text-white/55">Ative para prolongar a bateria por até 6 dias. O intervalo entre medições aumenta e o algoritmo fica menos preciso.</p>
+                  </div>
+                  <button id="device-power-saving-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="device-settings-heading" disabled
+                    class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-graphite-700 transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-neon disabled:cursor-not-allowed disabled:opacity-50">
+                    <span id="device-power-saving-thumb" aria-hidden="true" class="pointer-events-none inline-block h-6 w-6 translate-x-0 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"></span>
+                  </button>
+                </div>
+                <select id="device-measurement-interval" class="sr-only" tabindex="-1" aria-hidden="true" disabled>
+                  <option value="">Aguardando</option>
+                  <option value="1">1 minuto</option>
+                  <option value="10">10 minutos</option>
+                </select>
+                <p id="device-measurement-current" class="sr-only">Intervalo confirmado: desconhecido</p>
+                <p id="device-measurement-feedback" role="status" aria-live="polite" class="mt-4 min-h-[1rem] text-[11px] leading-relaxed text-white/55" hidden></p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="history-panel" aria-labelledby="history-heading" hidden>
+          <div class="mb-5 lg:mb-7 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 id="history-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Histórico</h2>
+              <p class="text-xs lg:text-sm text-white/40">Todos os dados registrados para este perfil.</p>
+            </div>
+            <a href="#sincronizar" class="text-xs font-semibold text-[#1D68D8] hover:text-[#3B82F6] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#1D68D8] rounded">Voltar para Gerenciar Loop</a>
+          </div>
+
+          <section id="metrics-history" aria-labelledby="metrics-history-title" class="max-w-5xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-white/5">
+              <h3 id="metrics-history-title" class="text-sm font-semibold">Registros de hoje</h3>
+              <span id="metrics-history-count" class="text-[11px] text-white/45">0 registros</span>
             </div>
             <div id="loop-cloud-status" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 border-b border-white/5 text-[11px] text-white/45" hidden>
               <span id="loop-cloud-message" role="status" aria-live="polite"></span>
@@ -448,7 +698,7 @@
           <section id="sleep-history" aria-labelledby="sleep-history-title" class="mt-4 lg:mt-6 max-w-5xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-white/5">
               <div class="min-w-0">
-                <h4 id="sleep-history-title" class="text-sm font-semibold">Sono</h4>
+                <h3 id="sleep-history-title" class="text-sm font-semibold">Sono</h3>
                 <p id="sleep-history-note" class="mt-0.5 text-[11px] text-white/45">Hoje · atualizado pela pulseira</p>
               </div>
               <div class="flex items-center gap-3">
@@ -460,50 +710,7 @@
             <ul id="sleep-history-list" class="max-h-80 overflow-y-auto divide-y divide-white/5"></ul>
           </section>
 
-          <p id="metrics-feedback" role="status" aria-live="polite" class="mt-4 text-sm leading-relaxed" hidden></p>
-
-          <div class="mt-5 max-w-5xl">
-            <a href="#inicio" class="inline-block px-7 py-3.5 rounded-2xl bg-graphite-700 border border-white/5 text-white/70 hover:text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-neon active:scale-[.98] transition text-center text-sm font-semibold">Voltar</a>
-          </div>
-          </div>
-
-          <section id="device-settings-page" aria-labelledby="device-settings-heading" class="max-w-3xl pt-2" hidden>
-            <button id="btn-device-settings-back" type="button" class="mb-5 inline-flex items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-white/65 transition hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-neon">
-              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 6-6 6 6 6"/></svg>
-              Voltar ao Gerenciar Loop
-            </button>
-            <article class="max-w-2xl rounded-2xl border border-white/5 bg-graphite-800 p-5 md:p-6">
-              <div class="flex items-center justify-between gap-4">
-                <div class="min-w-0 flex-1">
-                  <h3 id="device-settings-heading" tabindex="-1" class="text-sm md:text-base font-semibold text-white outline-none">Modo economia de bateria</h3>
-                  <p class="mt-1 text-xs leading-relaxed text-white/50">Quando ativado, prolonga a bateria por até 6 dias. Traz menos medições, o que deixa o algoritmo menos preciso.</p>
-                </div>
-                <div class="shrink-0 flex items-center">
-                  <button id="device-power-saving-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="device-settings-heading" disabled class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-graphite-700 transition-colors duration-200 ease-in-out focus-visible:outline-2 focus-visible:outline-neon disabled:cursor-not-allowed disabled:opacity-50">
-                    <span id="device-power-saving-thumb" aria-hidden="true" class="pointer-events-none inline-block h-6 w-6 translate-x-0 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"></span>
-                  </button>
-                </div>
-              </div>
-              <select id="device-measurement-interval" class="sr-only" tabindex="-1" aria-hidden="true" disabled>
-                <option value="">Aguardando</option>
-                <option value="1">1 minuto</option>
-                <option value="10">10 minutos</option>
-              </select>
-              <p id="device-measurement-current" class="sr-only">Intervalo confirmado: desconhecido</p>
-              <p id="device-measurement-feedback" role="status" aria-live="polite" class="mt-3 min-h-[1rem] text-xs leading-relaxed text-white/50" hidden></p>
-            </article>
-          </section>
-        </section>
-
-        <section id="history-panel" aria-labelledby="history-heading" hidden>
-          <div class="mb-5 lg:mb-7 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 id="history-heading" tabindex="-1" class="text-base md:text-lg lg:text-xl font-bold outline-none">Histórico</h2>
-              <p class="text-xs lg:text-sm text-white/40">Todos os dados registrados para este perfil.</p>
-            </div>
-            <a href="#sincronizar" class="text-xs font-semibold text-[#1D68D8] hover:text-[#3B82F6] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#1D68D8] rounded">Voltar para Gerenciar Loop</a>
-          </div>
-          <article class="max-w-4xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
+          <article class="mt-4 lg:mt-6 max-w-4xl rounded-2xl bg-graphite-800 border border-white/5 overflow-hidden">
             <div class="flex items-center justify-between gap-3 px-4 md:px-6 py-4 border-b border-white/5">
               <h3 class="text-sm font-semibold">Todos os registros</h3>
             </div>
@@ -535,13 +742,6 @@
         <a href="#inicio" aria-current="page" class="app-nav-link flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] leading-tight font-semibold text-[#A5B2BC] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon active:scale-95 transition">
           <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/></svg>
           Início
-        </a>
-        <a href="#sincronizar" class="app-nav-link flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] leading-tight font-semibold text-[#A5B2BC] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon active:scale-95 transition">
-          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M9 2h7c2.7 0 3.6 4.3 2.9 10.1-.7 5.3-2.5 9.9-5 9.9h-7c-2.7 0-3.6-4.3-2.9-10.1C4.7 6.6 6.5 2 9 2Z"/>
-            <path d="M16 2c-2.5 0-4.3 4.6-5 9.9-.7 5.8.2 10.1 2.9 10.1M5 15.5h5.6"/>
-          </svg>
-          Gerenciar Loop
         </a>
         <a href="#configuracoes" class="app-nav-link flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-center text-[10px] leading-tight font-semibold text-[#A5B2BC] hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon active:scale-95 transition">
           <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="#171E23"/><circle cx="15" cy="17" r="2.5" fill="#171E23"/></svg>
@@ -877,7 +1077,7 @@
         <div id="ad-effort-row" class="mt-3 flex items-start justify-between gap-3">
           <p id="ad-effort-note" class="min-w-0 text-[10px] leading-relaxed text-white/45"></p>
           <button id="ad-rpe-button" type="button" hidden
-            class="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-neon/90 transition hover:border-white/20 hover:text-neon focus-visible:outline-2 focus-visible:outline-neon">Informar RPE</button>
+            class="shrink-0 rounded-lg border border-white/10 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-widest text-white transition hover:border-white/20 hover:text-white focus-visible:outline-2 focus-visible:outline-white">Informar RPE</button>
         </div>
 
         <div class="mt-5">
@@ -889,12 +1089,12 @@
               </linearGradient>
             </defs>
             <!-- Faint scale and horizontal guide lines matching the reference chart. -->
-            <g fill="#75808A" font-family="Inter, sans-serif" font-size="8" font-weight="500">
-              <text x="1" y="17">200</text>
-              <text x="1" y="49">175</text>
-              <text x="1" y="81">150</text>
-              <text x="1" y="113">125</text>
-              <text x="1" y="145">100</text>
+            <g id="ad-chart-y-labels" fill="#75808A" font-family="Inter, sans-serif" font-size="8" font-weight="500">
+              <text id="ad-chart-y-label-0" x="1" y="17">200</text>
+              <text id="ad-chart-y-label-1" x="1" y="49">175</text>
+              <text id="ad-chart-y-label-2" x="1" y="81">150</text>
+              <text id="ad-chart-y-label-3" x="1" y="113">125</text>
+              <text id="ad-chart-y-label-4" x="1" y="145">100</text>
             </g>
             <path d="M24 14 H316 M24 46 H316 M24 78 H316 M24 110 H316 M24 142 H316" fill="none" stroke="#8E99A4" stroke-opacity="0.10" stroke-width="0.8" />
             <path d="M24 13 V147 M316 13 V147" fill="none" stroke="#CBD2D8" stroke-opacity="0.36" stroke-width="1" stroke-dasharray="1.5 3.5" />
@@ -911,7 +1111,10 @@
         </div>
 
         <div class="mt-3 flex items-center justify-between gap-3 px-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/45">
-          <span>Faixa típica</span>
+          <span class="inline-flex items-center gap-2">
+            <span id="ad-sleep-range-key" class="sleep-range-key" aria-hidden="true" hidden></span>
+            <span id="ad-range-label">Faixa típica</span>
+          </span>
           <span>Duração <span id="ad-duration" class="text-white/80 tabular-nums">—</span></span>
         </div>
 
@@ -920,8 +1123,8 @@
         <!-- Exercícios de Academia (somente quando a atividade é Academia) -->
         <div id="ad-workout" class="mt-5 space-y-2" hidden></div>
 
-        <!-- Dados completos do sono (aparece somente quando a atividade é Sono) -->
-        <div id="ad-sleep" class="mt-5 space-y-3" hidden></div>
+        <!-- Apresentação do sono; o registro completo continua salvo no histórico. -->
+        <div id="ad-sleep" class="mt-3" hidden></div>
 
         <!-- Estatísticas da atividade (carrossel horizontal) -->
         <div id="ad-stats" class="mt-5">
@@ -935,6 +1138,87 @@
         <p id="ad-chart-note" class="mt-3 px-1 text-[10px] leading-relaxed text-white/35">
           Gráfico com as medições reais de FC da pulseira, em ordem cronológica. Nenhum valor é estimado.
         </p>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA PRÓPRIA DE DETALHES DO SONO (anel Sono da dashboard) ============ -->
+    <div id="sleep-detail-page" role="dialog" aria-modal="true" aria-labelledby="sdp-name" hidden class="fixed inset-0 z-[80] overflow-y-auto">
+      <div class="mx-auto w-full max-w-[420px] px-5 pb-10 pt-7">
+        <div class="flex items-center gap-3">
+          <button id="sdp-back" type="button" aria-label="Voltar"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <span id="sdp-icon" class="hidden" aria-hidden="true"></span>
+          <div class="min-w-0 flex-1 text-center">
+            <h2 id="sdp-name" class="truncate text-sm font-extrabold uppercase tracking-[0.2em] text-white">Hoje</h2>
+            <p id="sdp-range" class="hidden" aria-hidden="true"></p>
+          </div>
+          <span class="w-9 shrink-0" aria-hidden="true"></span>
+        </div>
+
+        <div class="mt-7">
+          <div class="flex flex-col items-center text-center">
+            <div id="sdp-score-ring" role="img" aria-label="Sono: pontuação indisponível" aria-describedby="sdp-score-description" class="relative size-60 sm:size-64">
+              <svg viewBox="0 0 120 120" class="size-full -rotate-90" aria-hidden="true">
+                <circle cx="60" cy="60" r="53" fill="none" stroke="#262D34" stroke-width="7.5" />
+                <circle id="sdp-score-progress" cx="60" cy="60" r="53" pathLength="100" fill="none" stroke="#79a3c2" stroke-width="7.5" stroke-linecap="butt" stroke-dasharray="100 100" stroke-dashoffset="100" style="opacity:0" />
+              </svg>
+              <span class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+                <img src="/images/loopo.png" alt="" width="640" height="166" draggable="false" oncontextmenu="return false"
+                  class="pointer-events-none h-7 w-auto select-none opacity-80" style="-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none" aria-hidden="true" />
+                <span id="sdp-score-value" class="flex items-baseline justify-center text-5xl font-bold leading-none text-white">--</span>
+              </span>
+            </div>
+            <p id="sdp-score-caption" class="mt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Pontuação do Sono</p>
+            <span id="sdp-score-description" class="sr-only">Pontuação aguardando dados.</span>
+          </div>
+          <div class="mt-5 min-w-0 text-center">
+            <p id="sdp-main-value" class="text-[2rem] font-bold leading-none tracking-tight text-[#79a3c2] tabular-nums">—</p>
+            <p id="sdp-main-label" class="mt-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">Duração da noite</p>
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <svg viewBox="0 0 320 180" class="block h-44 w-full" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="sdp-area" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#79a3c2" stop-opacity="0.30" />
+                <stop offset="1" stop-color="#79a3c2" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            <g id="sdp-chart-y-labels" fill="#75808A" font-family="Inter, sans-serif" font-size="8" font-weight="500">
+              <text id="sdp-chart-y-label-0" x="1" y="17">90</text>
+              <text id="sdp-chart-y-label-1" x="1" y="49">75</text>
+              <text id="sdp-chart-y-label-2" x="1" y="81">60</text>
+              <text id="sdp-chart-y-label-3" x="1" y="113">45</text>
+              <text id="sdp-chart-y-label-4" x="1" y="145">30</text>
+            </g>
+            <path d="M24 14 H316 M24 46 H316 M24 78 H316 M24 110 H316 M24 142 H316" fill="none" stroke="#8E99A4" stroke-opacity="0.10" stroke-width="0.8" />
+            <path d="M24 13 V147 M316 13 V147" fill="none" stroke="#CBD2D8" stroke-opacity="0.36" stroke-width="1" stroke-dasharray="1.5 3.5" />
+            <path id="sdp-chart-area" d="" fill="url(#sdp-area)" />
+            <path id="sdp-chart-line" d="" fill="none" stroke="#79a3c2" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" />
+            <circle id="sdp-chart-dot-start" cx="24" cy="145" r="1.5" fill="#79a3c2" />
+            <circle id="sdp-chart-dot-end" cx="316" cy="145" r="1.5" fill="#79a3c2" />
+            <text id="sdp-chart-empty" x="170" y="80" text-anchor="middle" fill="#8E99A4" font-family="Inter, sans-serif" font-size="9" font-weight="600" style="display:none">Sem medições de FC</text>
+            <g fill="#B7C0C8" font-family="Inter, sans-serif" font-size="8" font-weight="500">
+              <text id="sdp-chart-start" x="24" y="163" text-anchor="start">—</text>
+              <text id="sdp-chart-end" x="316" y="163" text-anchor="end">—</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-3 px-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/45">
+          <span class="inline-flex items-center gap-2">
+            <span id="sdp-sleep-range-key" class="sleep-range-key" aria-hidden="true" hidden></span>
+            <span id="sdp-range-label">Faixa típica</span>
+          </span>
+          <span>Duração <span id="sdp-duration" class="text-white/80 tabular-nums">—</span></span>
+        </div>
+
+        <div id="sdp-sleep" class="mt-3" hidden></div>
+
+        <p id="sdp-chart-note" class="mt-3 px-1 text-[10px] leading-relaxed text-white/35"></p>
       </div>
     </div>
 
@@ -965,17 +1249,17 @@
           <div class="mt-4 space-y-3">
             <div>
               <label for="ae-start" class="mb-1.5 block text-xs font-medium text-white/60">Início</label>
-              <input id="ae-start" type="datetime-local" class="w-full rounded-xl border border-white/10 bg-graphite-700 px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-neon" />
+              <input id="ae-start" type="time" required class="w-full rounded-xl border border-white/10 bg-graphite-700 px-3 py-2.5 text-sm text-white tabular-nums [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-[#0A58CA]" />
             </div>
             <div>
               <label for="ae-end" class="mb-1.5 block text-xs font-medium text-white/60">Fim</label>
-              <input id="ae-end" type="datetime-local" class="w-full rounded-xl border border-white/10 bg-graphite-700 px-3 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-neon" />
+              <input id="ae-end" type="time" required class="w-full rounded-xl border border-white/10 bg-graphite-700 px-3 py-2.5 text-sm text-white tabular-nums [color-scheme:dark] focus-visible:outline-2 focus-visible:outline-[#0A58CA]" />
             </div>
           </div>
           <p id="ae-error" role="status" class="mt-3 min-h-[1rem] text-xs text-red-300" hidden></p>
           <div class="mt-4 grid grid-cols-2 gap-2">
-            <button id="ae-cancel" type="button" class="rounded-xl border border-white/10 bg-graphite-700 px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-neon transition">Cancelar</button>
-            <button id="ae-save" type="button" class="rounded-xl bg-neon px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-graphite-950 hover:bg-neon-dim focus-visible:outline-2 focus-visible:outline-neon transition">Salvar</button>
+            <button id="ae-cancel" type="button" class="rounded-xl border border-white/10 bg-graphite-700 px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-white hover:bg-graphite-600 focus-visible:outline-2 focus-visible:outline-[#0A58CA] transition">Cancelar</button>
+            <button id="ae-save" type="button" class="rounded-xl bg-[#0A58CA] px-4 py-3 text-[11px] font-bold uppercase tracking-widest text-white hover:bg-[#084298] focus-visible:outline-2 focus-visible:outline-[#0A58CA] transition">Salvar</button>
           </div>
         </div>
       </div>
@@ -1933,8 +2217,8 @@
         container.innerHTML = '<div class="min-h-screen flex items-center justify-center px-5 py-10"><div class="w-full max-w-sm">' +
           '<div class="flex justify-center mb-5"><img src="/images/loops.png" alt="Loop" width="897" height="646" draggable="false" oncontextmenu="return false" class="pointer-events-none select-none w-40 h-auto max-[359px]:w-32" style="-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none" /></div>' +
           '<p class="text-sm text-white/50 text-center mt-2 mb-7">Acesse seu perfil e suas métricas em qualquer dispositivo.</p>' +
-          '<form id="auth-form" class="space-y-7"><div class="flex items-center gap-4 border-b border-white/40 focus-within:border-neon transition"><svg class="w-6 h-6 shrink-0 text-white/60" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v.3l-10 6.3L2 5.8v-.3Zm0 2.7v10.3A1.5 1.5 0 0 0 3.5 20h17a1.5 1.5 0 0 0 1.5-1.5V8.2l-9.47 5.97a1 1 0 0 1-1.06 0L2 8.2Z"/></svg><label for="auth-email" class="sr-only">E-mail</label><input id="auth-email" type="email" autocomplete="email" placeholder="E-mail" required class="w-full bg-transparent border-0 px-0 py-3 text-base text-white placeholder:text-white/40 outline-none" /></div>' +
-          '<div class="flex items-center gap-4 border-b border-white/40 focus-within:border-neon transition"><svg class="w-6 h-6 shrink-0 text-white/60" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Zm3 4a1.75 1.75 0 0 1 1 3.19V19h-2v-1.81A1.75 1.75 0 0 1 12 14Z"/></svg><label for="auth-password" class="sr-only">Senha</label><input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Senha" required class="w-full bg-transparent border-0 px-0 py-3 text-base text-white placeholder:text-white/40 outline-none" /></div>' +
+          '<form id="auth-form" class="space-y-7"><div class="flex items-center gap-4 border-b border-white/40 focus-within:border-white transition"><svg class="w-6 h-6 shrink-0 text-white/60" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 5.5A1.5 1.5 0 0 1 3.5 4h17A1.5 1.5 0 0 1 22 5.5v.3l-10 6.3L2 5.8v-.3Zm0 2.7v10.3A1.5 1.5 0 0 0 3.5 20h17a1.5 1.5 0 0 0 1.5-1.5V8.2l-9.47 5.97a1 1 0 0 1-1.06 0L2 8.2Z"/></svg><label for="auth-email" class="sr-only">E-mail</label><input id="auth-email" type="email" autocomplete="email" placeholder="E-mail" required class="w-full bg-transparent border-0 px-0 py-3 text-base text-white placeholder:text-white/40 outline-none" /></div>' +
+          '<div class="flex items-center gap-4 border-b border-white/40 focus-within:border-white transition"><svg class="w-6 h-6 shrink-0 text-white/60" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Zm3 4a1.75 1.75 0 0 1 1 3.19V19h-2v-1.81A1.75 1.75 0 0 1 12 14Z"/></svg><label for="auth-password" class="sr-only">Senha</label><input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Senha" required class="w-full bg-transparent border-0 px-0 py-3 text-base text-white placeholder:text-white/40 outline-none" /></div>' +
           '<p id="auth-message" role="status" class="text-sm text-white/60" hidden></p><button id="auth-submit" class="!mt-10 w-full rounded-none border-2 border-[#1498F6] bg-transparent hover:bg-[#1498F6]/10 text-white text-sm font-bold uppercase tracking-[0.2em] py-3.5 transition disabled:opacity-50">Entrar</button></form></div></div>';
         const password = container.querySelector('#auth-password');
         const submit = container.querySelector('#auth-submit');
@@ -2054,6 +2338,14 @@
       var photoPending = false;
       var photoRequest = 0;
 
+      /* ---------- Configurações: páginas dedicadas ---------- */
+      var settingsAccountPanel = document.getElementById('settings-account-panel');
+      var settingsAppPanel = document.getElementById('settings-app-panel');
+      function isSettingsRoute(route) {
+        return route === '#configuracoes' || route === '#minha-conta' ||
+          route === '#ajustes-app';
+      }
+
       function showFeedback(message, kind) {
         feedback.textContent = message || '';
         feedback.hidden = !message;
@@ -2098,36 +2390,111 @@
         if (keepFeedback !== true) showFeedback('', 'info');
       }
 
-      /* ---------- Rotas por hash ---------- */
+      var historyPanelEl = document.getElementById('history-panel');
+      var sleepHistoryPanelEl = document.getElementById('sleep-history-panel');
+
+      // Pré-carrega o PNG local da pulseira em tempo ocioso para que Gerenciar
+      // Loop abra com a imagem já no cache do navegador.
+      (function preloadDeviceImage() {
+        var url = '/images/loop-band.png';
+        function start() {
+          var img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+        }
+        if (typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(start, { timeout: 2500 });
+        } else {
+          setTimeout(start, 600);
+        }
+      })();
+
+      /* ---------- Rotas por hash e navegação de retorno ---------- */
+      var syncReturnRoute = '#inicio';
+      var btnDeviceClose = document.getElementById('btn-device-close');
+
+      // Intercepta cliques que levam a Gerenciar Loop para gravar se o usuário veio
+      // da dashboard (#inicio) ou das Configurações (#configuracoes).
+      document.addEventListener('click', function (event) {
+        var trigger = event.target && event.target.closest ? event.target.closest('a[href="#sincronizar"]') : null;
+        if (!trigger) return;
+        var declaredReturn = trigger.getAttribute('data-return-to');
+        if (declaredReturn) {
+          syncReturnRoute = declaredReturn;
+        } else if (trigger.closest('#settings-panel')) {
+          syncReturnRoute = '#configuracoes';
+        } else if (trigger.id === 'header-battery') {
+          syncReturnRoute = '#inicio';
+        }
+      });
+
+      if (btnDeviceClose) {
+        btnDeviceClose.addEventListener('click', function (event) {
+          event.preventDefault();
+          window.location.hash = syncReturnRoute || '#inicio';
+        });
+      }
+
       function renderRoute(moveFocus) {
         var route = window.location.hash;
-        var settings = route === '#configuracoes';
+        // Compatibilidade com links antigos: vai direto para Gerenciar Loop e volta para Configurações ao fechar.
+        if (route === '#config-dispositivo') {
+          syncReturnRoute = '#configuracoes';
+          window.location.hash = '#sincronizar';
+          return;
+        }
+        var settingsHome = route === '#configuracoes';
+        var viewingAccount = route === '#minha-conta';
+        var viewingAppPage = route === '#ajustes-app';
+        var settings = settingsHome || viewingAccount || viewingAppPage;
         var syncing = route === '#sincronizar';
         var viewingHistory = route === '#historico';
         var viewingSleepHistory = route === '#sono-historico';
-        settingsPanel.hidden = !settings;
+
+        // Identifica por onde o usuário abriu Gerenciar Loop: se veio de Configurações,
+        // o botão X retorna para Configurações; se veio do painel/dashboard, retorna para a dashboard.
+        if (syncing) {
+          if (activeRoute === '#configuracoes' || activeRoute === '#minha-conta' || activeRoute === '#ajustes-app') {
+            syncReturnRoute = '#configuracoes';
+          } else if (activeRoute === '#inicio' || !activeRoute) {
+            syncReturnRoute = '#inicio';
+          }
+          if (btnDeviceClose) {
+            btnDeviceClose.setAttribute('href', syncReturnRoute);
+            btnDeviceClose.setAttribute('aria-label', syncReturnRoute === '#configuracoes'
+              ? 'Fechar e voltar para Configurações'
+              : 'Fechar e voltar para a dashboard');
+          }
+        }
+
+        document.body.classList.toggle('loop-device-page', syncing);
+        document.body.classList.toggle('settings-home-page', settingsHome);
+        settingsPanel.hidden = !settingsHome;
+        if (settingsAccountPanel) settingsAccountPanel.hidden = !viewingAccount;
+        if (settingsAppPanel) settingsAppPanel.hidden = !viewingAppPage;
         syncPanel.hidden = !syncing;
-        document.getElementById('history-panel').hidden = !viewingHistory;
-        document.getElementById('sleep-history-panel').hidden = !viewingSleepHistory;
+        historyPanelEl.hidden = !viewingHistory;
+        sleepHistoryPanelEl.hidden = !viewingSleepHistory;
         dashboard.hidden = settings || syncing || viewingHistory || viewingSleepHistory;
         dashboardDaybar.hidden = dashboard.hidden;
-        var currentTab = settings ? '#configuracoes' : dashboard.hidden ? '#sincronizar' : '#inicio';
+        // Gerenciar Loop não está mais na barra: sem destaque nas telas que não são Início/Configurações.
+        var currentTab = settings ? '#configuracoes' : dashboard.hidden ? '' : '#inicio';
         bottomLinks.forEach(function (link) {
           if (link.hash === currentTab) link.setAttribute('aria-current', 'page');
           else link.removeAttribute('aria-current');
         });
-        document.title = settings ? 'Configurações - Loop' : syncing ? 'Importar Dados - Loop' : viewingHistory ? 'Histórico - Loop' : viewingSleepHistory ? 'Histórico de Sono - Loop' : 'Loop';
-        if (route !== activeRoute) {
+        document.title = viewingAccount ? 'Meu Perfil - Loop' : viewingAppPage ? 'Ajustes do APP - Loop' : settingsHome ? 'Configurações - Loop' : syncing ? 'Importar Dados - Loop' : viewingHistory ? 'Histórico - Loop' : viewingSleepHistory ? 'Histórico de Sono - Loop' : 'Loop';
+        if (route !== activeRoute && (settings || isSettingsRoute(activeRoute) || activeRoute === null)) {
           resetEditor();
           goalsDirty = false;
           resetGoals();
         }
         activeRoute = route;
-        if (syncing || viewingHistory) renderHistory();
+        if (viewingHistory) renderHistory();
         if (viewingSleepHistory && window.LoopBLE && window.LoopBLE.renderSleepHistoryPage) window.LoopBLE.renderSleepHistoryPage();
         if (moveFocus) {
-          document.getElementById(settings ? 'settings-heading' : syncing ? 'sync-heading' : viewingHistory ? 'history-heading' : viewingSleepHistory ? 'sleep-history-page-heading' : 'performance-heading').focus({ preventScroll: true });
-          window.scrollTo(0, 0);
+          document.getElementById(viewingAccount ? 'account-heading' : viewingAppPage ? 'appsettings-heading' : settingsHome ? 'settings-heading' : syncing ? 'sync-heading' : viewingHistory ? 'history-heading' : viewingSleepHistory ? 'sleep-history-page-heading' : 'performance-heading').focus({ preventScroll: true });
+          if (window.scrollY > 0) window.scrollTo(0, 0);
         }
       }
       window.addEventListener('hashchange', function () { renderRoute(true); });
@@ -2590,11 +2957,22 @@
 
           var measurements = document.createElement('ul');
           measurements.className = 'border-t border-white/5 divide-y divide-white/5';
-          renderHistoryList(measurements, dayEntries, '');
+          var measurementsRendered = false;
+          if (details.open) {
+            renderHistoryList(measurements, dayEntries, '');
+            measurementsRendered = true;
+          }
           details.append(summary, measurements);
           details.addEventListener('toggle', function () {
-            if (details.open) expandedHistoryDays.add(day);
-            else expandedHistoryDays.delete(day);
+            if (details.open) {
+              expandedHistoryDays.add(day);
+              if (!measurementsRendered) {
+                renderHistoryList(measurements, dayEntries, '');
+                measurementsRendered = true;
+              }
+            } else {
+              expandedHistoryDays.delete(day);
+            }
             action.textContent = details.open ? 'Ocultar medições' : 'Ver todas as medições';
           });
           item.appendChild(details);
@@ -2603,7 +2981,16 @@
         list.replaceChildren(fragment);
       }
 
+      // Atualiza os cartões de saúde e sono exibidos na página Histórico.
+      function renderSyncLists() {
+        if (window.LoopBLE && window.LoopBLE.renderHealthHistory) window.LoopBLE.renderHealthHistory();
+        if (window.LoopBLE && window.LoopBLE.renderSleepNights) window.LoopBLE.renderSleepNights();
+      }
+
       function renderHistory() {
+        if (window.location.hash !== '#historico') return;
+        renderSyncLists();
+
         var allEntries = PerfData.getMetricsHistory();
         var fullEntries = new Map();
         allEntries.forEach(function (entry) { fullEntries.set(new Date(entry.recorded_at).getTime(), entry); });
@@ -2612,21 +2999,21 @@
           if (fullEntries.has(record.timestamp)) return;
           fullEntries.set(record.timestamp, Object.assign({}, record, { id: 'loop-' + record.timestamp, recorded_at: new Date(record.timestamp).toISOString(), loopHealth: true }));
         });
-        // Ordena por data exibida. As leituras da pulseira guardam o horário
-        // local como se fosse UTC, então convertemos para o instante real antes
-        // de ordenar; assim a ordem na página bate com os horários visíveis.
-        function sortInstant(entry) {
-          var raw = new Date(entry.recorded_at).getTime();
-          if (!entry.loopHealth) return raw;
-          var once = raw + new Date(raw).getTimezoneOffset() * 60000;
-          return raw + new Date(once).getTimezoneOffset() * 60000;
-        }
-        var combined = Array.from(fullEntries.values()).sort(function (a, b) { return sortInstant(b) - sortInstant(a); });
+        // Ordena por data exibida. Pré-calcula o instante real uma única vez
+        // por item (evita criar múltiplos objetos Date dentro do sort).
+        var keyed = Array.from(fullEntries.values()).map(function (entry) {
+          var raw = entry.loopHealth ? entry.timestamp : new Date(entry.recorded_at).getTime();
+          var instant = raw;
+          if (entry.loopHealth) {
+            var once = raw + new Date(raw).getTimezoneOffset() * 60000;
+            instant = raw + new Date(once).getTimezoneOffset() * 60000;
+          }
+          return { entry: entry, instant: instant };
+        });
+        keyed.sort(function (a, b) { return b.instant - a.instant; });
+        var combined = keyed.map(function (item) { return item.entry; });
 
         renderFullHistory(document.getElementById('full-history-list'), combined);
-        // A seção "Histórico" da tela "Importar Dados" exibe as leituras reais da pulseira (BLE/localStorage)
-        if (window.LoopBLE && window.LoopBLE.renderHealthHistory) window.LoopBLE.renderHealthHistory();
-        if (window.LoopBLE && window.LoopBLE.renderSleepNights) window.LoopBLE.renderSleepNights();
       }
       window.addEventListener('loop-history-changed', renderHistory);
 
@@ -2755,7 +3142,7 @@
   <script>
     /* ============================================================
        ETAPA 1 — Integração BLE Loop Life (SOOP)
-       Conexão GATT + leitura real da bateria (5 LEDs).
+       Conexão GATT + leitura real da bateria (percentual 0–100%, comando 02 00).
        Estado global reutilizável nas próximas etapas: window.LoopBLE
        ============================================================ */
     (function () {
@@ -2770,7 +3157,8 @@
         '0000180d-0000-1000-8000-00805f9b34fb',
         '0000fee7-0000-1000-8000-00805f9b34fb'
       ];
-      var BATTERY_CMD = new Uint8Array([0x02, 0x1B, 0x06, 0x00, 0x9C, 0x70]);
+      // Comando confirmado de leitura de bateria (resposta 02 00 1E 00 ..., 30 bytes).
+      var BATTERY_CMD = new Uint8Array([0x02, 0x00, 0x08, 0x00, 0x47, 0x43, 0x6F, 0xEC]);
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
       // Estado global — mantido entre etapas, sem reconectar
@@ -2788,21 +3176,37 @@
       var btnSync = document.getElementById('btn-sync-device');
       var feedback = document.getElementById('ble-feedback');
       var statusWrap = document.getElementById('device-status');
-      var statusDot = document.getElementById('device-status-dot');
       var statusText = document.getElementById('device-status-text');
+      var deviceNameEl = document.getElementById('device-name');
+      var deviceNameView = document.getElementById('device-name-view');
+      var deviceNameForm = document.getElementById('form-device-name');
+      var deviceNameInput = document.getElementById('device-name-input');
+      var deviceNameEditButton = document.getElementById('btn-edit-device-name');
+      var deviceNameCancelButton = document.getElementById('btn-cancel-device-name');
+      var deviceNameFeedback = document.getElementById('device-name-feedback');
+      var DEVICE_NAME_STORAGE = 'loop_device_display_name_v1';
+      var deviceDisplayNameRuntime = null;
       var lastSyncEl = document.getElementById('device-last-sync');
       var lastSyncRelative = document.getElementById('device-last-sync-relative');
-      var ledsWrap = document.getElementById('device-battery-leds');
-      var batteryAutonomyEl = document.getElementById('device-battery-autonomy');
-      var headerBatteryLeds = document.getElementById('header-battery-leds');
+      var batteryPercentEl = document.getElementById('device-battery-percent');
+      var batteryChargingEl = document.getElementById('device-battery-charging');
+      var batteryFullEl = document.getElementById('device-battery-full');
+      var batteryLineFill = document.getElementById('device-battery-fill');
+      var batteryLineTrack = document.getElementById('device-battery-track');
+      var headerBatteryPercentEl = document.getElementById('header-battery-percent');
+      var headerBatteryChargingEl = document.getElementById('header-battery-charging');
+      var headerBatteryEl = document.getElementById('header-battery');
       var syncOverview = document.getElementById('sync-overview');
       var syncPageHeader = document.getElementById('sync-page-header');
       var syncHeading = document.getElementById('sync-heading');
-      var syncHeadingDescription = document.getElementById('sync-heading-description');
+      var deviceStatusTab = document.getElementById('device-tab-status');
+      var deviceAdvancedTab = document.getElementById('device-tab-advanced');
+      var deviceStatusPanel = document.getElementById('device-tab-status-panel');
       var deviceSettingsPage = document.getElementById('device-settings-page');
       var deviceSettingsHeading = document.getElementById('device-settings-heading');
-      var deviceSettingsButton = document.getElementById('btn-device-settings');
-      var deviceSettingsBack = document.getElementById('btn-device-settings-back');
+      var deviceSettingsButton = deviceAdvancedTab;
+      var deviceSettingsBack = deviceStatusTab;
+      var deviceTab = 'status';
       var measurementIntervalSelect = document.getElementById('device-measurement-interval');
       var measurementIntervalCurrent = document.getElementById('device-measurement-current');
       var measurementIntervalFeedback = document.getElementById('device-measurement-feedback');
@@ -2979,32 +3383,93 @@
         btnSync.setAttribute('aria-disabled', String(btnSync.disabled));
         btnSync.style.cursor = connected ? 'not-allowed' : BLE.connecting ? 'wait' : '';
         btnSync.title = connected ? 'Pulseira já conectada' : '';
-        if (deviceSettingsButton) {
-          deviceSettingsButton.disabled = !connected;
-          deviceSettingsButton.className = connected
-            ? 'rounded-xl border border-white/10 bg-graphite-700 px-4 py-2.5 text-sm font-semibold text-white/80 transition hover:bg-graphite-600 hover:text-white focus-visible:outline-2 focus-visible:outline-neon cursor-pointer'
-            : 'cursor-not-allowed rounded-xl border border-white/5 bg-graphite-700 px-4 py-2.5 text-sm font-semibold text-white/40 disabled:opacity-50 disabled:cursor-not-allowed';
-        }
         renderMeasurementSettings();
       }
 
       function setFeedback(msg, kind) {
         if (!feedback) return;
         feedback.textContent = msg || '';
-        feedback.className = 'mt-3 min-h-[1rem] text-xs leading-relaxed ' +
+        feedback.className = 'px-5 pb-4 mt-3 min-h-[1rem] text-xs leading-relaxed ' +
           (kind === 'error' ? 'text-red-300' : kind === 'success' ? 'text-neon' : 'text-white/50');
+      }
+
+      function deviceNameStorageKey() {
+        var user = window.PerfData && window.PerfData.user;
+        return DEVICE_NAME_STORAGE + '.' + (user && user.id ? user.id : 'local');
+      }
+      function defaultDeviceDisplayName() {
+        return BLE.device && BLE.device.name ? BLE.device.name : 'Loop Life';
+      }
+      function getDeviceDisplayName() {
+        if (deviceDisplayNameRuntime) return deviceDisplayNameRuntime;
+        try {
+          var stored = localStorage.getItem(deviceNameStorageKey()) || '';
+          if (stored.trim()) return stored.trim();
+        } catch (error) {}
+        return defaultDeviceDisplayName();
+      }
+      function refreshDeviceName() {
+        if (deviceNameEl) deviceNameEl.textContent = getDeviceDisplayName();
+      }
+      function showDeviceNameFeedback(message) {
+        if (!deviceNameFeedback) return;
+        // Somente erros de validação: sem mensagem de confirmação na tela.
+        deviceNameFeedback.textContent = message || '';
+        deviceNameFeedback.hidden = !message;
+        deviceNameFeedback.className = 'mt-2 text-[11px] font-medium text-red-300';
+      }
+      function openDeviceNameEditor() {
+        if (!deviceNameForm || !deviceNameInput) return;
+        showDeviceNameFeedback('', false);
+        deviceNameInput.value = getDeviceDisplayName();
+        deviceNameForm.hidden = false;
+        if (deviceNameView) deviceNameView.hidden = true;
+        setTimeout(function () { deviceNameInput.focus(); deviceNameInput.select(); }, 0);
+      }
+      function closeDeviceNameEditor() {
+        if (deviceNameForm) deviceNameForm.hidden = true;
+        if (deviceNameView) deviceNameView.hidden = false;
+      }
+      function saveDeviceName(event) {
+        event.preventDefault();
+        if (!deviceNameInput) return;
+        var value = deviceNameInput.value.trim().slice(0, 40);
+        if (!value) {
+          showDeviceNameFeedback('Informe um nome para a pulseira.', true);
+          deviceNameInput.focus();
+          return;
+        }
+        try { localStorage.setItem(deviceNameStorageKey(), value); } catch (error) {}
+        deviceDisplayNameRuntime = value;
+        refreshDeviceName();
+        closeDeviceNameEditor();
+        showDeviceNameFeedback('');
+        if (deviceNameEditButton) deviceNameEditButton.focus();
+      }
+      if (deviceNameEditButton) deviceNameEditButton.addEventListener('click', openDeviceNameEditor);
+      if (deviceNameCancelButton) deviceNameCancelButton.addEventListener('click', function () {
+        closeDeviceNameEditor();
+        showDeviceNameFeedback('', false);
+        if (deviceNameEditButton) deviceNameEditButton.focus();
+      });
+      if (deviceNameForm) deviceNameForm.addEventListener('submit', saveDeviceName);
+      refreshDeviceName();
+      if (window.PerfData && typeof window.PerfData.on === 'function') {
+        window.PerfData.on('auth', function () {
+          deviceDisplayNameRuntime = null;
+          refreshDeviceName();
+        });
       }
 
       function setStatus(connected, deviceName) {
         updateConnectionButton();
-        if (!statusWrap || !statusDot || !statusText) return;
+        if (!statusWrap || !statusText) return;
         if (connected) {
-          statusWrap.className = 'mt-1.5 flex items-center gap-2 text-xs font-medium text-neon';
-          statusDot.className = 'h-1.5 w-1.5 shrink-0 rounded-full bg-neon pulse-dot';
-          statusText.textContent = 'Conectado via Bluetooth';
+          statusWrap.className = 'flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-neon';
+          statusText.textContent = 'Conectado a';
+          refreshDeviceName();
         } else {
-          statusWrap.className = 'mt-1.5 flex items-center gap-2 text-xs font-medium text-white/50';
-          statusDot.className = 'h-1.5 w-1.5 shrink-0 rounded-full bg-white/30';
+          statusWrap.className = 'flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.18em] text-white/45';
           statusText.textContent = 'Não conectado';
         }
       }
@@ -3014,62 +3479,101 @@
         var now = new Date();
         var hh = String(now.getHours()).padStart(2, '0');
         var mm = String(now.getMinutes()).padStart(2, '0');
-        lastSyncEl.textContent = 'Hoje, ' + hh + ':' + mm;
+        lastSyncEl.textContent = hh + ':' + mm;
         lastSyncEl.classList.remove('text-white/40');
         if (lastSyncRelative) lastSyncRelative.textContent = 'Sincronizado agora';
       }
 
-      // Última leitura real de bateria (0–5). Usada para recalcular a
-      // autonomia quando o modo de economia muda.
-      var lastBatteryLevel = 0;
-      var AUTONOMY_NORMAL = { 5: '48 h', 4: '36 h', 3: '24 h', 2: '16 h', 1: '8 h' };
-      var AUTONOMY_SAVING = { 5: '6 dias', 4: '4 dias', 3: '2 dias', 2: '1 dia', 1: '12 h' };
-      var AUTONOMY_COLORS = { 5: '#FFFFFF', 4: '#FFFFFF', 3: '#8E99A4', 2: '#F5A623', 1: '#FF3B30' };
-      function batterySavingModeActive() {
-        try { return readMeasurementInterval() === 10; } catch (error) { return false; }
+      // Única fonte da bateria na interface: bytes[8] (estado) e bytes[9]
+      // (percentual 0–100) da resposta 0x0200. Nenhuma leitura antiga ou
+      // derivada é exibida; enquanto não houver resposta válida, mostra "—%".
+      var lastBatteryInfo = null;
+
+      // Resposta de bateria (30 bytes): 02 00 1E 00 [PAYLOAD ...] [CRC]
+      // bytes[8]: estado — 0x00 normal, 0x01 bateria baixa, 0x02 carregando,
+      //           0x03 carga completa. bytes[9]: percentual (0–100).
+      function parseBatteryInfo(data) {
+        var bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        if (bytes.length !== 30 || bytes[0] !== 0x02 || bytes[1] !== 0x00) {
+          return null;
+        }
+        var state = bytes[8];
+        var percent = bytes[9];
+        if (percent > 100 || state > 3) {
+          return null;
+        }
+        return {
+          percent: percent,
+          state: state,
+          isCharging: state === 0x02,
+          isFullyCharged: state === 0x03
+        };
       }
-      function refreshBatteryAutonomy() {
-        var level = lastBatteryLevel;
-        var autonomy = batterySavingModeActive() ? AUTONOMY_SAVING : AUTONOMY_NORMAL;
-        if (batteryAutonomyEl) {
-          batteryAutonomyEl.textContent = autonomy[level] || '—';
-          batteryAutonomyEl.style.color = AUTONOMY_COLORS[level] || '#8E99A4';
-          batteryAutonomyEl.setAttribute('aria-label', level ? 'Autonomia restante estimada: ' + autonomy[level] : 'Autonomia restante indisponível');
-          batteryAutonomyEl.title = level ? 'Autonomia restante estimada' + (batterySavingModeActive() ? ' · economia de bateria ativa' : '') : 'Sem estimativa de autonomia';
+
+      function setBatteryIconVisible(el, visible) {
+        if (!el) return;
+        el.classList.toggle('hidden', !visible);
+      }
+
+      function refreshBatteryDisplay() {
+        var info = lastBatteryInfo;
+        var percentText = info ? info.percent + '%' : '—%';
+        var ariaLabel = !info
+          ? 'Bateria: aguardando leitura'
+          : 'Bateria: ' + info.percent + '%' +
+            (info.isCharging ? ', carregando' : '') +
+            (info.isFullyCharged ? ', carga completa' : '');
+        if (batteryPercentEl) {
+          batteryPercentEl.textContent = percentText;
+          batteryPercentEl.setAttribute('aria-label', ariaLabel);
         }
-        if (ledsWrap) {
-          ledsWrap.setAttribute('aria-label', level === 0
-            ? 'Bateria: 0 de 5 níveis acesos; autonomia indisponível'
-            : 'Bateria: ' + level + ' de 5 níveis acesos; autonomia estimada ' + autonomy[level]);
+        if (headerBatteryPercentEl) {
+          headerBatteryPercentEl.textContent = percentText;
         }
-        // Os LEDs do topo usam a mesma leitura da bateria do dispositivo.
-        if (headerBatteryLeds) {
-          headerBatteryLeds.querySelectorAll('.device-battery-led').forEach(function (led) {
-            var n = parseInt(led.getAttribute('data-level'), 10);
-            var on = n <= level;
-            led.classList.toggle('is-on', on);
-            led.classList.remove('is-low', 'is-critical');
-          });
-          headerBatteryLeds.setAttribute('aria-label', level === 0
-            ? 'Bateria: aguardando leitura'
-            : 'Bateria: ' + level + ' de 5 níveis');
+        // Carregamento ativo: raio ao lado da porcentagem. Carga completa:
+        // ícone distinto (não se confunde com carregamento em andamento).
+        setBatteryIconVisible(batteryChargingEl, !!(info && info.isCharging));
+        setBatteryIconVisible(batteryFullEl, !!(info && info.isFullyCharged));
+        setBatteryIconVisible(headerBatteryChargingEl, !!(info && info.isCharging));
+        // Linha vertical: altura proporcional ao percentual real (bytes[9]).
+        if (batteryLineFill) {
+          var level = info ? Math.max(0, Math.min(100, info.percent)) : 0;
+          batteryLineFill.style.height = level + '%';
+          batteryLineFill.style.backgroundColor = !info
+            ? '#DFFF3F'
+            : info.isCharging ? '#F5A623'
+            : info.isFullyCharged ? '#c6ff00'
+            : level <= 10 ? '#FF3B30'
+            : level <= 20 ? '#F5A623'
+            : '#DFFF3F';
+        }
+        if (batteryLineTrack) batteryLineTrack.setAttribute('aria-label', ariaLabel);
+        if (headerBatteryEl) {
+          // O ícone inteiro é o atalho para Gerenciar Loop; o rótulo inclui a leitura.
+          headerBatteryEl.setAttribute('aria-label', 'Gerenciar Loop. ' + ariaLabel);
+          headerBatteryEl.setAttribute('title', !info
+            ? 'Bateria da pulseira'
+            : 'Bateria da pulseira: ' + info.percent + '%' +
+              (info.isCharging ? ' (carregando)' : info.isFullyCharged ? ' (carga completa)' : ''));
         }
       }
-      function updateBatteryLEDs(nivel) {
-        var level = Math.max(0, Math.min(5, Number(nivel) || 0));
-        lastBatteryLevel = level;
-        var autonomy = batterySavingModeActive() ? AUTONOMY_SAVING : AUTONOMY_NORMAL;
-        var leds = ledsWrap ? ledsWrap.querySelectorAll('.device-battery-led') : [];
-        leds.forEach(function (led) {
-          var n = parseInt(led.getAttribute('data-level'), 10);
-          var on = n <= level;
-          led.classList.toggle('is-on', on);
-          led.classList.remove('is-low', 'is-critical');
-          if (on && level === 1) led.classList.add('is-critical');
-          else if (on && level === 2) led.classList.add('is-low');
-        });
-        refreshBatteryAutonomy();
-        return level;
+
+      // Recebe somente informações validadas por parseBatteryInfo. Respostas
+      // inválidas nunca substituem a última leitura válida preservada.
+      function updateBatteryPercent(batteryInfo) {
+        if (!batteryInfo || !Number.isFinite(batteryInfo.percent) ||
+            batteryInfo.percent < 0 || batteryInfo.percent > 100 || batteryInfo.state > 3) {
+          console.warn('[LoopBLE] Resposta de bateria inválida:', batteryInfo);
+          return null;
+        }
+        lastBatteryInfo = {
+          percent: Math.round(batteryInfo.percent),
+          state: batteryInfo.state,
+          isCharging: batteryInfo.state === 0x02,
+          isFullyCharged: batteryInfo.state === 0x03
+        };
+        refreshBatteryDisplay();
+        return lastBatteryInfo.percent;
       }
 
       function managerPageActive() {
@@ -3096,8 +3600,9 @@
       function setMeasurementFeedback(text, kind) {
         if (!measurementIntervalFeedback) return;
         measurementIntervalFeedback.textContent = text || '';
-        measurementIntervalFeedback.className = 'mt-3 min-h-[1rem] text-xs leading-relaxed ' +
-          (kind === 'error' ? 'text-red-300' : kind === 'success' ? 'text-neon' : 'text-white/50');
+        measurementIntervalFeedback.hidden = !text;
+        measurementIntervalFeedback.className = 'mt-4 min-h-[1rem] text-[11px] leading-relaxed ' +
+          (kind === 'error' ? 'text-red-300' : kind === 'success' ? 'text-neon' : 'text-white/55');
       }
       function renderMeasurementSettings() {
         var confirmed = measurementIntervalConnectionState === false ? null : readMeasurementInterval();
@@ -3131,8 +3636,6 @@
             ? 'Intervalo confirmado: desconhecido'
             : 'Intervalo confirmado pela pulseira: a cada ' + confirmed + ' minuto' + (confirmed === 1 ? '' : 's');
         }
-        // A autonomia estimada muda quando o modo de economia é confirmado.
-        refreshBatteryAutonomy();
         if (measurementIntervalFeedback && !measurementIntervalPending && !connected && deviceSettingsPage && !deviceSettingsPage.hidden) {
           setMeasurementFeedback('Conecte a pulseira para alterar o intervalo.', '');
         }
@@ -3163,23 +3666,40 @@
         });
       }
       if (powerSavingToggle) powerSavingToggle.addEventListener('click', onPowerSavingToggleClick);
-      function openDeviceSettingsPage() {
-        if (!isDeviceConnected()) return;
-        if (syncOverview) syncOverview.hidden = true;
-        if (syncPageHeader) syncPageHeader.hidden = true;
-        if (deviceSettingsPage) deviceSettingsPage.hidden = false;
-        setMeasurementFeedback('', '');
-        renderMeasurementSettings();
-        if (deviceSettingsHeading) deviceSettingsHeading.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
-      }
-      function closeDeviceSettingsPage() {
-        if (deviceSettingsPage) deviceSettingsPage.hidden = true;
+
+      // Abas STATUS / ADVANCED: Advanced mostra a opção de economia de bateria.
+      function setDeviceTab(name) {
+        deviceTab = name === 'advanced' ? 'advanced' : 'status';
+        var advanced = deviceTab === 'advanced';
+        if (deviceStatusTab) {
+          deviceStatusTab.setAttribute('aria-selected', String(!advanced));
+          deviceStatusTab.classList.toggle('border-white', !advanced);
+          deviceStatusTab.classList.toggle('border-transparent', advanced);
+          deviceStatusTab.classList.toggle('text-white', !advanced);
+          deviceStatusTab.classList.toggle('text-white/40', advanced);
+        }
+        if (deviceAdvancedTab) {
+          deviceAdvancedTab.setAttribute('aria-selected', String(advanced));
+          deviceAdvancedTab.classList.toggle('border-white', advanced);
+          deviceAdvancedTab.classList.toggle('border-transparent', !advanced);
+          deviceAdvancedTab.classList.toggle('text-white', advanced);
+          deviceAdvancedTab.classList.toggle('text-white/40', !advanced);
+        }
+        if (deviceStatusPanel) deviceStatusPanel.hidden = advanced;
+        if (deviceSettingsPage) deviceSettingsPage.hidden = !advanced;
         if (syncOverview) syncOverview.hidden = false;
         if (syncPageHeader) syncPageHeader.hidden = false;
-        if (syncHeading) syncHeading.focus({ preventScroll: true });
-        window.scrollTo(0, 0);
+        if (advanced) {
+          setMeasurementFeedback('', '');
+          renderMeasurementSettings();
+          if (deviceSettingsHeading) deviceSettingsHeading.focus({ preventScroll: true });
+        } else if (syncHeading) {
+          syncHeading.focus({ preventScroll: true });
+        }
+        if (window.scrollY > 0) window.scrollTo(0, 0);
       }
+      function openDeviceSettingsPage() { setDeviceTab('advanced'); }
+      function closeDeviceSettingsPage() { setDeviceTab('status'); }
       if (deviceSettingsButton) deviceSettingsButton.addEventListener('click', openDeviceSettingsPage);
       if (deviceSettingsBack) deviceSettingsBack.addEventListener('click', closeDeviceSettingsPage);
 
@@ -3198,19 +3718,49 @@
       var historyUnsubscribe = null;
       var historyCloudState = 'idle';
 
+      var loopStorageCache = Object.create(null);
+      var loopParsedCache = Object.create(null);
+      var lastHealthRenderKey = null;
+      var lastSleepRenderKey = null;
+      function invalidateLoopStorageCache(key) {
+        if (key) {
+          delete loopStorageCache[key];
+          delete loopParsedCache[key];
+        } else {
+          loopStorageCache = Object.create(null);
+          loopParsedCache = Object.create(null);
+        }
+        lastHealthRenderKey = null;
+        lastSleepRenderKey = null;
+      }
+      window.addEventListener('storage', function (event) {
+        invalidateLoopStorageCache(event && event.key ? event.key : null);
+      });
+
       function loopStorageKey(key) {
         if (historyUserId) return key + '.' + historyUserId;
         return window.PerfData && window.PerfData.cloudEnabled ? null : key;
       }
       function readLoopStorage(key) {
         if (!key) return null;
-        try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (error) { return null; }
+        if (Object.prototype.hasOwnProperty.call(loopStorageCache, key)) return loopStorageCache[key];
+        try {
+          var parsed = JSON.parse(localStorage.getItem(key) || 'null');
+          loopStorageCache[key] = parsed;
+          return parsed;
+        } catch (error) { return null; }
       }
       function writeLoopStorage(key, value) {
         if (!key) return false;
-        try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (error) { return false; }
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          loopStorageCache[key] = value;
+          delete loopParsedCache[key];
+          return true;
+        } catch (error) { return false; }
       }
       function removeLoopStorage(key) {
+        if (key) invalidateLoopStorageCache(key);
         try { localStorage.removeItem(key); } catch (error) {}
       }
       function mergeLoopRecords(existing, incoming, key, ascending) {
@@ -3341,8 +3891,13 @@
       }
 
       function loadHealthRecords() {
-        var raw = readLoopStorage(loopStorageKey(HEALTH_KEY));
-        return Array.isArray(raw) ? raw.filter(function (rec) { return rec && Number.isSafeInteger(rec.timestamp); }) : [];
+        var key = loopStorageKey(HEALTH_KEY);
+        if (!key) return [];
+        if (Object.prototype.hasOwnProperty.call(loopParsedCache, key)) return loopParsedCache[key].slice();
+        var raw = readLoopStorage(key);
+        var list = Array.isArray(raw) ? raw.filter(function (rec) { return rec && Number.isSafeInteger(rec.timestamp); }) : [];
+        loopParsedCache[key] = list;
+        return list.slice();
       }
       function saveHealthRecords(records) {
         var key = loopStorageKey(HEALTH_KEY);
@@ -3451,10 +4006,15 @@
       })();
 
       function loadSleepBlocks() {
-        var raw = readLoopStorage(loopStorageKey(SLEEP_KEY));
-        return Array.isArray(raw) ? raw.filter(function (bl) {
-          return bl && Number.isSafeInteger(bl.inicio) && Number.isSafeInteger(bl.fim) && Number.isInteger(bl.duracaoSeg) && [241, 242, 243, 244].includes(bl.tipo);
+        var key = loopStorageKey(SLEEP_KEY);
+        if (!key) return [];
+        if (Object.prototype.hasOwnProperty.call(loopParsedCache, key)) return loopParsedCache[key].slice();
+        var raw = readLoopStorage(key);
+        var list = Array.isArray(raw) ? raw.filter(function (bl) {
+          return bl && Number.isSafeInteger(bl.inicio) && Number.isSafeInteger(bl.fim) && Number.isInteger(bl.duracaoSeg) && (bl.tipo === 241 || bl.tipo === 242 || bl.tipo === 243 || bl.tipo === 244);
         }) : [];
+        loopParsedCache[key] = list;
+        return list.slice();
       }
 
       function saveSleepBlocks(blocks) {
@@ -3463,8 +4023,13 @@
       }
 
       function loadSleepNights() {
-        var raw = readLoopStorage(loopStorageKey(SLEEP_NIGHTS_KEY));
-        return Array.isArray(raw) ? raw : [];
+        var key = loopStorageKey(SLEEP_NIGHTS_KEY);
+        if (!key) return [];
+        if (Object.prototype.hasOwnProperty.call(loopParsedCache, key)) return loopParsedCache[key].slice();
+        var raw = readLoopStorage(key);
+        var list = Array.isArray(raw) ? raw : [];
+        loopParsedCache[key] = list;
+        return list.slice();
       }
 
       function saveSleepNights(nights) {
@@ -3620,6 +4185,15 @@
           lastRecord ? lastRecord.timestamp : 0
         ].join('|');
         if (sleepNightsCache.key === cacheKey && sleepNightsCache.value) return sleepNightsCache.value;
+        if (!sourceBlocks.length) {
+          var persistedNights = loadSleepNights().filter(function (night) {
+            return night && Number.isFinite(night.inicio) && Number.isFinite(night.fim);
+          });
+          if (persistedNights.length) {
+            sleepNightsCache = { key: cacheKey, value: persistedNights };
+            return persistedNights;
+          }
+        }
 
         // 1) Validação e normalização. A duracaoSeg do protocolo é a fonte de
         //    verdade; blocos inválidos são descartados e inconsistências entre
@@ -3923,8 +4497,19 @@
       }
 
       function buildSleepNightItem(night, today) {
-                var item = document.createElement('li');
-        item.className = 'px-4 py-3';
+        var item = document.createElement('li');
+        item.className = 'px-4 py-3 cursor-pointer transition hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-[#0A58CA]';
+        item.setAttribute('role', 'button');
+        item.tabIndex = 0;
+        function openNightDetail() {
+          if (window.LoopActivityDetail && typeof window.LoopActivityDetail.openSleepNight === 'function') {
+            window.LoopActivityDetail.openSleepNight(night);
+          }
+        }
+        item.addEventListener('click', openNightDetail);
+        item.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openNightDetail(); }
+        });
 
         var head = document.createElement('div');
         head.className = 'flex items-center justify-between gap-3';
@@ -4058,7 +4643,11 @@
         var noteEl = document.getElementById('sleep-history-note');
         if (!listEl) return;
         var today = currentHealthDay();
-        var all = consolidarNoites().slice().sort(function (a, b) { return b.inicio - a.inicio; });
+        var consolidated = consolidarNoites();
+        var renderKey = [historyUserId || '', today, sleepNightsCache.key || '', consolidated.length].join('|');
+        if (lastSleepRenderKey === renderKey && listEl.childNodes.length) return;
+        lastSleepRenderKey = renderKey;
+        var all = consolidated.slice().sort(function (a, b) { return b.inicio - a.inicio; });
         var todayNights = all.filter(function (night) { return sleepNightDay(night) === today; });
         updateSleepHistoryButton();
         if (countEl) {
@@ -4112,26 +4701,49 @@
         return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
       }
 
+      var HEALTH_DAY_FORMATTER = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Fortaleza',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+
       function currentHealthDay() {
         var parts = {};
-        new Intl.DateTimeFormat('en-US', { timeZone: 'America/Fortaleza', year: 'numeric', month: '2-digit', day: '2-digit' })
-          .formatToParts(new Date()).forEach(function (part) { parts[part.type] = part.value; });
+        HEALTH_DAY_FORMATTER.formatToParts(new Date()).forEach(function (part) { parts[part.type] = part.value; });
         return parts.year + '-' + parts.month + '-' + parts.day;
       }
 
       var displayedHealthDay = null;
 
-      // Exibe os registros da pulseira na seção "Histórico" da tela "Importar Dados"
+      // Exibe os registros da pulseira na seção "Histórico" da tela "Gerenciar Loop"
       function renderHealthHistory() {
         var listEl = document.getElementById('metrics-history-list');
         var countEl = document.getElementById('metrics-history-count');
         if (!listEl) return;
         var today = currentHealthDay();
         displayedHealthDay = today;
-        var records = loadHealthRecords().filter(function (rec) {
-          var date = new Date(rec.timestamp);
-          return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === today;
-        });
+        var allRecords = loadHealthRecords();
+        var dayStartMs = Date.UTC(
+          parseInt(today.slice(0, 4), 10),
+          parseInt(today.slice(5, 7), 10) - 1,
+          parseInt(today.slice(8, 10), 10)
+        );
+        var dayEndMs = dayStartMs + 86400000;
+        var records = [];
+        for (var i = 0; i < allRecords.length; i++) {
+          var ts = allRecords[i].timestamp;
+          if (ts >= dayStartMs && ts < dayEndMs) records.push(allRecords[i]);
+        }
+        var renderKey = [
+          historyUserId || '',
+          today,
+          records.length,
+          records.length ? records[0].timestamp : '',
+          records.length ? records[records.length - 1].timestamp : ''
+        ].join('|');
+        if (lastHealthRenderKey === renderKey && listEl.childNodes.length) return;
+        lastHealthRenderKey = renderKey;
         if (countEl) {
           countEl.textContent = records.length + (records.length === 1 ? ' registro' : ' registros');
         }
@@ -4142,7 +4754,8 @@
           empty.textContent = 'Nenhuma medição registrada hoje.';
           fragment.appendChild(empty);
         } else {
-          records.forEach(function (rec) {
+          for (var j = 0; j < records.length; j++) {
+            var rec = records[j];
             var item = document.createElement('li');
             item.className = 'px-4 py-3 flex items-start justify-between gap-3';
             var content = document.createElement('div');
@@ -4153,21 +4766,19 @@
             date.textContent = formatHealthTime(rec.timestamp);
             var values = document.createElement('div');
             values.className = 'mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-white/65';
-            [
-              ['HRV', rec.hrv, 'ms'],
-              ['FC', rec.fc, 'bpm'],
-              ['SpO2', rec.spo2, '%'],
-              ['Temp', rec.temperatura === null || rec.temperatura === undefined ? '—' : rec.temperatura.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), '°C'],
-              ['Estresse', rec.estresse, '']
-            ].forEach(function (field) {
-              var text = document.createElement('span');
-              text.textContent = field[0] + ': ' + field[1] + (field[2] ? ' ' + field[2] : '');
-              values.appendChild(text);
-            });
+            var tempText = (rec.temperatura === null || rec.temperatura === undefined)
+              ? '—'
+              : Number(rec.temperatura).toFixed(1).replace('.', ',');
+            var s1 = document.createElement('span'); s1.textContent = 'HRV: ' + rec.hrv + ' ms';
+            var s2 = document.createElement('span'); s2.textContent = 'FC: ' + rec.fc + ' bpm';
+            var s3 = document.createElement('span'); s3.textContent = 'SpO2: ' + rec.spo2 + ' %';
+            var s4 = document.createElement('span'); s4.textContent = 'Temp: ' + tempText + ' °C';
+            var s5 = document.createElement('span'); s5.textContent = 'Estresse: ' + rec.estresse;
+            values.append(s1, s2, s3, s4, s5);
             content.append(date, values);
             item.append(content);
             fragment.appendChild(item);
-          });
+          }
         }
         listEl.replaceChildren(fragment);
       }
@@ -4180,11 +4791,28 @@
           for (var ai = 0; ai < data.byteLength; ai++) ackBytes.push(data.getUint8(ai));
           if (isMeasurementAck(ackBytes)) measurementAckWaiter.finish(true);
         }
-        // Resposta de bateria: 0x02 0x1B ... nível no índice 4 (0–5)
-        if (data.getUint8(0) === 0x02 && data.getUint8(1) === 0x1B) {
-          var nivelBateria = data.getUint8(4);
-          updateBatteryLEDs(nivelBateria);
-          setLastSyncNow();
+        // Resposta de bateria: 02 00 1E 00 [PAYLOAD ...] [CRC] (30 bytes).
+        // bytes[8] = estado, bytes[9] = percentual (0–100). Respostas
+        // inválidas preservam a última leitura válida (nada é inventado).
+        var batteryInfo = parseBatteryInfo(data);
+        if (batteryInfo) {
+          var packetHex = Array.from(
+            new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+          ).map(function (byte) {
+            return byte.toString(16).padStart(2, '0').toUpperCase();
+          }).join(' ');
+          console.info(
+            '[LoopBLE] Resposta de bateria:',
+            packetHex,
+            'percentual:',
+            batteryInfo.percent,
+            'estado:',
+            '0x' + batteryInfo.state.toString(16).padStart(2, '0').toUpperCase()
+          );
+          var bateriaAtualizada = updateBatteryPercent(batteryInfo);
+          if (bateriaAtualizada !== null) {
+            setLastSyncNow();
+          }
         }
         // Respostas de comandos esportivos: grupo 0x0C (03 = confirmação, 04 = encerramento)
         if ((data.getUint8(0) === 0x03 || data.getUint8(0) === 0x04) && data.getUint8(1) === 0x0C) {
@@ -4288,10 +4916,9 @@
           if (!intervalResult.ok) setMeasurementFeedback('Não foi possível reconfirmar o intervalo salvo. A opção ficará desconhecida até uma nova confirmação.', 'error');
         }
         await sleep(300);
-        // 2) Pedido de bateria (existente na Fase 1)
-        await enviarComando(new Uint8Array([0x02, 0x1B, 0x06, 0x00, 0x9C, 0x70]));
-        await sleep(300);
-        // 3) Histórico de saúde: aguarda a transferência terminar por completo
+        // A consulta de bateria é enviada separadamente em toda conexão
+        // (ver handleSyncClick), independentemente desta fila.
+        // 2) Histórico de saúde: aguarda a transferência terminar por completo
         //    (sinal 0x05 0x80 em be940001, com timeout de segurança de 3000ms)
         var fimSaude = esperarFimTransferencia(3000);
         await enviarComando(new Uint8Array([0x05, 0x09, 0x06, 0x00, 0xB2, 0x0C]));
@@ -4366,11 +4993,7 @@
         scheduleDeviceHistoryPoll();
       }
       window.addEventListener('hashchange', function () {
-        if (window.location.hash !== '#sincronizar' && deviceSettingsPage && !deviceSettingsPage.hidden) {
-          deviceSettingsPage.hidden = true;
-          if (syncOverview) syncOverview.hidden = false;
-          if (syncPageHeader) syncPageHeader.hidden = false;
-        }
+        if (window.location.hash !== '#sincronizar' && deviceTab !== 'status') setDeviceTab('status');
         rescheduleDeviceHistoryPoll();
       });
       document.addEventListener('visibilitychange', rescheduleDeviceHistoryPoll);
@@ -4441,6 +5064,15 @@
           BLE.connected = true;
           updateConnectionButton();
 
+          // Consulta de bateria em toda conexão (comando 02 00 confirmado).
+          // Uma falha aqui não interrompe a conexão: a interface mantém a
+          // última leitura válida (ou "—%" enquanto não houver leitura).
+          try {
+            await writeBatteryCommand(BLE.cmdChar);
+          } catch (batteryError) {
+            console.warn('[LoopBLE] Falha ao consultar a bateria:', batteryError);
+          }
+
           if (!sportListeners.length) {
             syncingHistory = true;
             await enviarFilaSincronizacao();
@@ -4471,7 +5103,7 @@
             message = 'Erro' + nomeErro + ': ' + detalhe;
           }
           setFeedback(message, 'error');
-          console.error('[LoopBLE] Falha em "' + etapa + '":', err);
+          console.error('[LoopBLE] Falha na conexão BLE:', err);
           return { ok: false, error: message };
         } finally {
           if (aguardandoFimTransferencia) aguardandoFimTransferencia(false);
@@ -4488,10 +5120,11 @@
       // Expõe helpers para as próximas etapas / depuração
       BLE.requestBattery = async function () {
         if (!BLE.cmdChar) throw new Error('Não conectado. Toque em Conectar primeiro.');
-        setFeedback('4/4 Lendo bateria...', '');
+        setFeedback('Lendo bateria...', '');
         await writeBatteryCommand(BLE.cmdChar);
       };
-      BLE.updateBatteryLEDs = updateBatteryLEDs;
+      BLE.parseBatteryInfo = parseBatteryInfo;
+      BLE.updateBatteryPercent = updateBatteryPercent;
       BLE.setLastSyncNow = setLastSyncNow;
       BLE.renderHealthHistory = renderHealthHistory;
       BLE.getHealthRecords = loadHealthRecords;
@@ -4525,11 +5158,23 @@
           return sleepMetricValues(night, loadHealthRecords());
         } catch (error) { return null; }
       };
+      function localDayString(ms) {
+        var d = new Date(ms);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+      function pickMainNight(candidates) {
+        if (!candidates.length) return null;
+        return candidates.slice().sort(function (a, b) {
+          return ((b.totalDormindoMin || 0) - (a.totalDormindoMin || 0)) || ((b.fim || 0) - (a.fim || 0));
+        })[0];
+      }
       BLE.getSleepForDay = function (day) {
         var nights = consolidarNoites();
-        for (var i = nights.length - 1; i >= 0; i--) {
-          if (sleepNightDay(nights[i]) === day) return nights[i];
-        }
+        if (!nights.length) nights = loadSleepNights();
+        var byWakeDay = nights.filter(function (n) { return n && Number.isFinite(n.fim) && sleepNightDay(n) === day; });
+        if (byWakeDay.length) return pickMainNight(byWakeDay);
+        var byLocalWakeDay = nights.filter(function (n) { return n && Number.isFinite(n.fim) && localDayString(n.fim) === day; });
+        if (byLocalWakeDay.length) return pickMainNight(byLocalWakeDay);
         return null;
       };
       BLE.getTodaySleep = function () { return BLE.getSleepForDay(currentHealthDay()); };
@@ -5397,17 +6042,32 @@
         }
         return { times: times, total: total };
       }
-      function renderHrChart(series, fim, maxGapMs) {
-        var line = document.getElementById('ad-chart-line');
-        var area = document.getElementById('ad-chart-area');
-        var dotS = document.getElementById('ad-chart-dot-start');
-        var dotE = document.getElementById('ad-chart-dot-end');
-        var empty = document.getElementById('ad-chart-empty');
+      function renderHrChart(series, fim, maxGapMs, yRange, scope) {
+        var p = scope === 'sdp' ? 'sdp' : 'ad';
+        var line = document.getElementById(p + '-chart-line');
+        var area = document.getElementById(p + '-chart-area');
+        var dotS = document.getElementById(p + '-chart-dot-start');
+        var dotE = document.getElementById(p + '-chart-dot-end');
+        var empty = document.getElementById(p + '-chart-empty');
         if (!line || !area) return;
-        // Escala alinhada às linhas-guia: 100 bpm = y142, 200 bpm = y14.
+        // Cada tipo de detalhe usa sua própria escala fixa. O sono vai de
+        // 30 a 90 bpm; as demais atividades continuam em 100 a 200 bpm.
+        var minFc = yRange && Number.isFinite(yRange.min) ? yRange.min : 100;
+        var maxFc = yRange && Number.isFinite(yRange.max) ? yRange.max : 200;
+        var labels = yRange && Array.isArray(yRange.labels) ? yRange.labels : [200, 175, 150, 125, 100];
+        for (var labelIndex = 0; labelIndex < labels.length; labelIndex++) {
+          var labelEl = document.getElementById(p + '-chart-y-label-' + labelIndex);
+          if (labelEl) labelEl.textContent = labels[labelIndex];
+        }
+        // Escala alinhada às cinco linhas-guia: y14 = máximo, y142 = mínimo.
         function yOf(fc) {
-          var v = Math.max(96, Math.min(200, fc));
-          return 142 - (v - 100) * 1.28;
+          if (!yRange) {
+            // Mantém a escala original das atividades (100–200 bpm).
+            var activityValue = Math.max(96, Math.min(200, fc));
+            return 142 - (activityValue - 100) * 1.28;
+          }
+          var v = Math.max(minFc, Math.min(maxFc, fc));
+          return 142 - ((v - minFc) / (maxFc - minFc)) * 128;
         }
         var start = series.length ? series[0].t : null;
         var end = series.length ? Math.max(fim, series[series.length - 1].t) : null;
@@ -5688,7 +6348,108 @@
       }
 
       /* ---------- Detalhe do Sono (sem Esforço e sem zonas) ---------- */
-      var SLEEP_STAGE_COLORS = { profundo: '#5865F2', leve: '#63A4FF', rem: '#9B6BFF', acordado: '#F5A623', semRegistro: '#3A424B' };
+      var SLEEP_DETAIL_PHASES = [
+        { key: 'acordado', label: 'Acordado', color: '#C9C9CC' },
+        { key: 'leve', label: 'Leve', color: '#ADA4F5' },
+        { key: 'profundo', label: 'Profundo', color: '#F59BFB' },
+        { key: 'rem', label: 'REM', color: '#AD53E9' }
+      ];
+      function sleepNightDurationMinutes(night) {
+        if (!night) return null;
+        if (Number.isFinite(night.inicio) && Number.isFinite(night.fim) && night.fim > night.inicio) {
+          return (night.fim - night.inicio) / 60000;
+        }
+        if (Number.isFinite(night.janelaMonitoradaMin) && night.janelaMonitoradaMin > 0) {
+          return night.janelaMonitoradaMin;
+        }
+        if (Number.isFinite(night.totalDormindoMin) && night.totalDormindoMin > 0) {
+          return night.totalDormindoMin + (Number.isFinite(night.acordadoMin) && night.acordadoMin > 0 ? night.acordadoMin : 0);
+        }
+        return null;
+      }
+      function sleepDetailSummary(night) {
+        var duration = sleepNightDurationMinutes(night);
+        var phaseMap = {};
+        var phases = SLEEP_DETAIL_PHASES.map(function (phase) {
+          var seconds = night && night.seg ? night.seg[phase.key] : null;
+          var savedMinutes = night ? night[phase.key + 'Min'] : null;
+          var minutes = Number.isFinite(seconds) && seconds >= 0 ? seconds / 60
+            : Number.isFinite(savedMinutes) && savedMinutes >= 0 ? savedMinutes : null;
+          phaseMap[phase.key] = minutes;
+          return {
+            key: phase.key,
+            label: phase.label,
+            color: phase.color,
+            minutes: minutes,
+            // Lacunas continuam sem classificação; não são redistribuídas pelas fases.
+            percent: duration > 0 && minutes !== null && minutes <= duration + 0.02
+              ? Math.min(100, minutes / duration * 100) : null
+          };
+        });
+        var minutesAsleep = night && Number.isFinite(night.totalDormindoMin) && night.totalDormindoMin > 0
+          ? night.totalDormindoMin
+          : ((phaseMap.leve !== null || phaseMap.profundo !== null || phaseMap.rem !== null)
+            ? (phaseMap.leve || 0) + (phaseMap.profundo || 0) + (phaseMap.rem || 0)
+            : null);
+        var hoursAsleep = minutesAsleep !== null && minutesAsleep > 0 ? minutesAsleep / 60 : null;
+        var rawWakes = night && night.despertares !== null && night.despertares !== undefined && night.despertares !== ''
+          ? Number(night.despertares) : NaN;
+        var wakeCount = Number.isFinite(rawWakes) && rawWakes >= 0 ? rawWakes : null;
+        var rawEff = night && night.eficienciaSono !== null && night.eficienciaSono !== undefined && night.eficienciaSono !== ''
+          ? Number(night.eficienciaSono) : NaN;
+        var efficiency = Number.isFinite(rawEff) && rawEff >= 0 && rawEff <= 100 ? Math.round(rawEff) : null;
+        if (efficiency === null && minutesAsleep !== null && minutesAsleep > 0) {
+          var classifiedMin = night && Number.isFinite(night.tempoClassificadoMin) && night.tempoClassificadoMin > 0
+            ? night.tempoClassificadoMin
+            : (phaseMap.acordado !== null && minutesAsleep + phaseMap.acordado > 0
+              ? minutesAsleep + phaseMap.acordado
+              : (duration !== null && duration >= minutesAsleep && duration > 0 ? duration : null));
+          if (classifiedMin !== null && classifiedMin > 0) {
+            efficiency = Math.round(Math.min(100, (minutesAsleep / classifiedMin) * 100));
+          }
+        }
+        return {
+          durationMin: duration,
+          awakeningsPerHour: hoursAsleep !== null && wakeCount !== null ? wakeCount / hoursAsleep : null,
+          efficiency: efficiency,
+          phases: phases
+        };
+      }
+      function sleepValueRange(values) {
+        var sorted = values.filter(function (value) { return Number.isFinite(value); }).sort(function (a, b) { return a - b; });
+        if (sorted.length < 3) return null;
+        function percentile(fraction) {
+          var index = (sorted.length - 1) * fraction;
+          var lower = Math.floor(index);
+          var upper = Math.ceil(index);
+          return sorted[lower] + (sorted[upper] - sorted[lower]) * (index - lower);
+        }
+        return [percentile(0.25), percentile(0.75)];
+      }
+      function sleepTypicalRanges(night, history) {
+        var result = { phases: {}, awakeningsPerHour: null, efficiency: null };
+        if (!night || !Number.isFinite(night.inicio) || !Array.isArray(history)) return result;
+        var windowStart = night.inicio - 30 * 86400000;
+        var seen = new Set();
+        // Faixas pessoais (25º a 75º percentil), só com noites anteriores e dados suficientes.
+        var summaries = history.filter(function (previous) {
+          if (!previous || !Number.isFinite(previous.inicio) || !Number.isFinite(previous.fim) ||
+              previous.fim <= previous.inicio || previous.inicio < windowStart || previous.fim > night.inicio || previous.inicio >= night.inicio ||
+              previous.eficienciaConfiavel === false || (Number.isFinite(previous.cobertura) && previous.cobertura < 75) ||
+              seen.has(previous.inicio)) return false;
+          seen.add(previous.inicio);
+          return true;
+        }).map(sleepDetailSummary);
+        SLEEP_DETAIL_PHASES.forEach(function (phase, index) {
+          result.phases[phase.key] = sleepValueRange(summaries.map(function (summary) { return summary.phases[index].percent; }));
+        });
+        result.awakeningsPerHour = sleepValueRange(summaries.map(function (summary) { return summary.awakeningsPerHour; }));
+        result.efficiency = sleepValueRange(summaries.map(function (summary) { return summary.efficiency; }));
+        return result;
+      }
+      function formatSleepMetricNumber(value, decimals) {
+        return value.toFixed(decimals);
+      }
       function sleepClockOf(ms) {
         var d = new Date(ms);
         return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
@@ -5711,137 +6472,143 @@
         var gap = Math.round(Math.min(MANUAL_MAX_GAP_MS, Math.max(E.getConfig().maxGapMs, median * 1.5)));
         return E.analyze(samples, night.inicio, night.fim, { config: { maxGapMs: gap } });
       }
-      function renderSleepDetail(data) {
-        var wrap = document.getElementById('ad-sleep');
+      function renderSleepDetail(data, scope) {
+        // O mesmo renderizador atende o diálogo da atividade ("ad") e a página
+        // própria do sono ("sdp"); os IDs mudam, o conteúdo é idêntico.
+        var p = scope === 'sdp' ? 'sdp' : 'ad';
+        var wrap = document.getElementById(p + '-sleep');
         if (!wrap) return;
-        if (!data.isSleep) { wrap.hidden = true; wrap.replaceChildren(); return; }
+        var rangeKey = document.getElementById(p + '-sleep-range-key');
+        var rangeLabel = document.getElementById(p + '-range-label');
+        if (!data.isSleep) {
+          wrap.hidden = true;
+          wrap.replaceChildren();
+          if (rangeKey) rangeKey.hidden = true;
+          if (rangeLabel) rangeLabel.textContent = 'Faixa típica';
+          return;
+        }
         wrap.hidden = false;
         var n = data.sleepNight || null;
+        var summary = sleepDetailSummary(n);
+        var history = [];
+        try { history = window.LoopBLE && window.LoopBLE.getSleepNights ? window.LoopBLE.getSleepNights() : []; } catch (error) {}
+        var ranges = sleepTypicalRanges(n, history);
+        var hasTypicalRange = SLEEP_DETAIL_PHASES.some(function (phase) { return Boolean(ranges.phases[phase.key]); });
+        if (rangeKey) {
+          rangeKey.hidden = !hasTypicalRange;
+          rangeKey.title = 'Faixa pessoal dos 30 dias anteriores: 25º a 75º percentil.';
+        }
+        if (rangeLabel) rangeLabel.textContent = hasTypicalRange ? 'Faixa típica' : 'Fases do sono';
         var frag = document.createDocumentFragment();
-        function card(label, value, unit) {
-          var box = document.createElement('div');
-          box.className = 'rounded-xl border border-white/5 bg-[#242B32] px-3 py-2.5';
-          var dt = document.createElement('p');
-          dt.className = 'text-[9px] font-bold uppercase tracking-[0.14em] text-white/50';
-          dt.textContent = label;
-          var dd = document.createElement('p');
-          dd.className = 'mt-1.5 flex items-baseline gap-1';
-          var num = document.createElement('span');
-          num.className = 'text-xl font-extrabold leading-none text-white tabular-nums';
-          num.textContent = value;
-          dd.appendChild(num);
-          if (unit) {
-            var u = document.createElement('span');
-            u.className = 'text-[10px] font-semibold text-white/45';
-            u.textContent = unit;
-            dd.appendChild(u);
+        var phasesList = document.createElement('ul');
+        phasesList.className = 'sleep-phase-list';
+        phasesList.setAttribute('aria-label', 'Duração e percentual de cada fase da noite');
+        summary.phases.forEach(function (phase) {
+          var row = document.createElement('li');
+          row.className = 'sleep-phase';
+          row.dataset.sleepPhase = phase.key;
+          row.style.setProperty('--sleep-phase-color', phase.color);
+          var heading = document.createElement('div');
+          heading.className = 'sleep-phase-heading';
+          var label = document.createElement('h3');
+          label.className = 'sleep-phase-label';
+          label.textContent = phase.label;
+          var percent = document.createElement('span');
+          percent.className = 'sleep-phase-percent';
+          percent.textContent = phase.percent === null ? '--' : Math.round(phase.percent) + '%';
+          label.appendChild(percent);
+          var time = document.createElement('span');
+          time.className = 'sleep-phase-time';
+          time.textContent = phase.minutes === null ? '--:--' : formatDuration(phase.minutes);
+          time.title = phase.minutes === null ? 'Sem leitura desta fase' : formatSleepHours(phase.minutes);
+          heading.append(label, time);
+          var track = document.createElement('div');
+          track.className = 'sleep-phase-track';
+          track.setAttribute('aria-hidden', 'true');
+          var fill = document.createElement('div');
+          fill.className = 'sleep-phase-fill';
+          fill.style.width = (phase.percent === null ? 0 : phase.percent) + '%';
+          track.appendChild(fill);
+          var range = ranges.phases[phase.key];
+          if (range) {
+            var marker = document.createElement('span');
+            marker.className = 'sleep-typical-marker';
+            marker.style.left = range[0] + '%';
+            marker.style.width = (range[1] - range[0]) + '%';
+            track.appendChild(marker);
+            row.title = 'Faixa típica pessoal: ' + Math.round(range[0]) + '% a ' + Math.round(range[1]) + '% nos 30 dias anteriores.';
           }
-          box.append(dt, dd);
-          return box;
-        }
-        // Sinais vitais e eficiência
-        var vitals = document.createElement('div');
-        vitals.className = 'grid grid-cols-3 gap-2';
-        var hasEff = n && n.eficienciaSono !== null && n.eficienciaSono !== undefined;
-        vitals.append(
-          card('HRV noturno', n && n.hrvNoturno !== null && n.hrvNoturno !== undefined ? String(Math.round(n.hrvNoturno)) : '—', n && n.hrvNoturno !== null && n.hrvNoturno !== undefined ? 'ms' : ''),
-          card('FC de repouso', n && n.fcRepouso !== null && n.fcRepouso !== undefined ? String(Math.round(n.fcRepouso)) : '—', n && n.fcRepouso !== null && n.fcRepouso !== undefined ? 'bpm' : ''),
-          card('Eficiência', hasEff ? String(n.eficienciaSono) : '—', hasEff ? '%' : '')
-        );
-        frag.appendChild(vitals);
-
-        // Horários, despertares e tempo real dormindo
-        var times = document.createElement('div');
-        times.className = 'grid grid-cols-2 gap-2';
-        times.append(
-          card('Dormiu', n ? n.dormiuEm : '—', ''),
-          card('Acordou', n ? n.acordouEm : '—', ''),
-          card('Tempo real dormindo', n ? formatDuration(n.totalDormindoMin) + ' (' + Math.round(n.totalDormindoMin) + ' min)' : '—', ''),
-          card('Despertares', n ? String(n.despertares) : '—', '')
-        );
-        frag.appendChild(times);
-
-        // Janela monitorada × tempo sem registro × cobertura. Estes três
-        // valores explicam o que a noite realmente contém.
-        var windowRow = document.createElement('div');
-        windowRow.className = 'grid grid-cols-3 gap-2';
-        windowRow.append(
-          card('Janela monitorada', n && Number.isFinite(n.janelaMonitoradaMin) ? formatSleepHours(n.janelaMonitoradaMin) : '—', ''),
-          card('Sem registro', n && Number.isFinite(n.tempoSemRegistroMin) ? formatSleepHours(n.tempoSemRegistroMin) : '—', ''),
-          card('Cobertura', n && Number.isFinite(n.cobertura) ? formatCobertura(n.cobertura) : '—', '')
-        );
-        frag.appendChild(windowRow);
-
-        // Fases do sono (em minutos)
-        var stagesBox = document.createElement('div');
-        stagesBox.className = 'rounded-xl border border-white/5 bg-[#242B32] px-3 py-3';
-        var stHead = document.createElement('p');
-        stHead.className = 'text-[9px] font-bold uppercase tracking-[0.14em] text-white/55';
-        stHead.textContent = 'Fases do sono';
-        stagesBox.appendChild(stHead);
-        var bar = document.createElement('div');
-        bar.className = 'mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-graphite-700';
-        var phases = [
-          ['Profundo', n ? Math.round(n.profundoMin) : null, 'profundo'],
-          ['Leve', n ? Math.round(n.leveMin) : null, 'leve'],
-          ['REM', n ? Math.round(n.remMin) : null, 'rem'],
-          ['Acordado', n ? Math.round(n.acordadoMin) : null, 'acordado']
-        ];
-        // Barra da janela monitorada: fases classificadas + tempo sem registro.
-        var semRegMin = n && Number.isFinite(n.tempoSemRegistroMin) ? n.tempoSemRegistroMin : 0;
-        var janelaMin = n && Number.isFinite(n.janelaMonitoradaMin) && n.janelaMonitoradaMin > 0
-          ? n.janelaMonitoradaMin
-          : (n ? (n.totalDormindoMin || 0) + (n.acordadoMin || 0) + semRegMin : 0);
-        if (janelaMin > 0 && n && n.seg) {
-          phases.forEach(function (ph) {
-            var seg = n.seg[ph[2]] || 0;
-            if (!seg) return;
-            var part = document.createElement('div');
-            part.style.width = (seg / (janelaMin * 60) * 100) + '%';
-            part.style.background = SLEEP_STAGE_COLORS[ph[2]];
-            bar.appendChild(part);
-          });
-          if (semRegMin > 0) {
-            var gapPart = document.createElement('div');
-            gapPart.className = 'sleep-gap-segment';
-            gapPart.style.width = (semRegMin / janelaMin * 100) + '%';
-            gapPart.title = 'Tempo sem registro: ' + Math.round(semRegMin) + ' min';
-            bar.appendChild(gapPart);
-          }
-        }
-        stagesBox.appendChild(bar);
-        var list = document.createElement('dl');
-        list.className = 'mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[11px]';
-        var rows = phases.slice();
-        if (semRegMin > 0) rows.push(['Sem registro', Math.round(semRegMin), 'semRegistro']);
-        rows.forEach(function (ph) {
-          var row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2';
-          var dt = document.createElement('dt');
-          dt.className = 'inline-flex items-center gap-1.5 text-white/65';
-          var dot = document.createElement('span');
-          dot.className = 'h-2 w-2 shrink-0 rounded-full';
-          dot.style.background = SLEEP_STAGE_COLORS[ph[2]] || SLEEP_STAGE_COLORS.semRegistro;
-          dt.append(dot, document.createTextNode(ph[0]));
-          var dd = document.createElement('dd');
-          dd.className = 'font-bold text-white tabular-nums';
-          dd.textContent = ph[1] === null || ph[1] === undefined ? '—' : ph[1] + ' min';
-          row.append(dt, dd);
-          list.appendChild(row);
+          row.append(heading, track);
+          phasesList.appendChild(row);
         });
-        stagesBox.appendChild(list);
-        frag.appendChild(stagesBox);
+        frag.appendChild(phasesList);
 
-        // Aviso de dados incompletos quando a cobertura não é plena. Faixa
-        // interna de qualidade dos dados, não referência clínica.
-        if (n && Number.isFinite(n.cobertura) && n.cobertura < 90) {
-          var incomplete = document.createElement('p');
-          incomplete.className = 'rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2.5 text-[11px] leading-relaxed text-amber-300';
-          incomplete.textContent = 'Cobertura de ' + formatCobertura(n.cobertura) +
-            ' da janela monitorada: dados incompletos' +
-            (n.eficienciaConfiavel === false ? ' e eficiência não confiável.' : '.');
-          frag.appendChild(incomplete);
-        }
+        var metrics = document.createElement('section');
+        metrics.className = 'sleep-metrics';
+        // Remove títulos antigos do mesmo contêiner antes de criar o atual,
+        // evitando IDs duplicadas entre as duas telas de sono.
+        wrap.querySelectorAll('[id$="-sleep-metrics-heading"]').forEach(function (old) { old.removeAttribute('id'); });
+        metrics.setAttribute('aria-labelledby', p + '-sleep-metrics-heading');
+        var metricsHeading = document.createElement('div');
+        metricsHeading.className = 'sleep-metrics-heading';
+        var metricsTitle = document.createElement('h3');
+        metricsTitle.id = p + '-sleep-metrics-heading';
+        metricsTitle.className = 'sleep-metrics-title';
+        metricsTitle.textContent = 'Métricas do Sono';
+        var comparison = document.createElement('span');
+        comparison.className = 'sleep-metrics-comparison';
+        comparison.textContent = ranges.awakeningsPerHour || ranges.efficiency ? 'vs. 30 dias' : 'Nesta noite';
+        metricsHeading.append(metricsTitle, comparison);
+        var carousel = document.createElement('div');
+        carousel.id = p + '-sleep-metrics-carousel';
+        carousel.className = 'sleep-metrics-carousel ad-carousel';
+        carousel.setAttribute('role', 'list');
+        carousel.setAttribute('aria-label', 'Métricas do sono. Deslize ou use as setas para navegar.');
+        carousel.tabIndex = 0;
+        var metricDefinitions = [
+          {
+            key: 'awakeningsPerHour', label: 'Despertar', value: summary.awakeningsPerHour, decimals: 1, unit: 'por hora', isPercent: false,
+            icon: '<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5c1.6 0 2.6 1.1 2.4 2.7l-1.1 8.1a1.3 1.3 0 0 1-2.6 0L7.6 5.2C7.4 3.6 8.4 2.5 10 2.5Z"/><circle cx="10" cy="19.5" r="2"/></svg>'
+          },
+          {
+            key: 'efficiency', label: 'Eficiência', value: summary.efficiency, decimals: 0, unit: '%', isPercent: true,
+            icon: '<svg viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="15.5" cy="6.5" r="3"/><path d="M2 15.5h17.5M2 18.5h17.5"/><path d="M3.5 15.5c0-1.6 1.3-2.5 3-2.5 1.3 0 2.3.5 3.2 1.2l4.3 1.3"/></svg>'
+          }
+        ];
+        metricDefinitions.forEach(function (definition) {
+          var card = document.createElement('div');
+          card.className = 'sleep-metric-card';
+          card.dataset.sleepMetric = definition.key;
+          card.setAttribute('role', 'listitem');
+          var label = document.createElement('p');
+          label.className = 'sleep-metric-label';
+          label.innerHTML = definition.icon;
+          label.appendChild(document.createTextNode(definition.label));
+          var valueRow = document.createElement('p');
+          valueRow.className = 'sleep-metric-value';
+          var value = document.createElement('span');
+          value.className = 'sleep-metric-number';
+          value.textContent = definition.value === null ? '--' : formatSleepMetricNumber(definition.value, definition.decimals);
+          var unit = document.createElement('span');
+          unit.className = 'sleep-metric-unit' + (definition.isPercent ? ' is-percent' : '');
+          unit.textContent = definition.unit;
+          valueRow.append(value, unit);
+          card.append(label, valueRow);
+          if (definition.key === 'awakeningsPerHour') {
+            card.title = 'Quantidade de despertares dividida pela duração total de sono em horas.';
+          } else if (definition.key === 'efficiency') {
+            card.title = 'Porcentagem da eficiência do sono.';
+          }
+          carousel.appendChild(card);
+        });
+        carousel.addEventListener('keydown', function (event) {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          carousel.scrollBy({ left: carousel.clientWidth * (event.key === 'ArrowRight' ? 0.75 : -0.75), behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+        metrics.append(metricsHeading, carousel);
+        frag.appendChild(metrics);
         wrap.replaceChildren(frag);
       }
       function applyRpe(target, rpe) {
@@ -5960,22 +6727,25 @@
       function openActivityDetail(data) {
         if (!detailOverlay || !data) return;
         currentDetailData = data;
+        detailOverlay.dataset.detailType = data.isSleep ? 'sleep' : 'activity';
         detailTrigger = document.activeElement;
         setDetailMenu(false);
         if (detailMenuWrap) detailMenuWrap.hidden = !data.deleteSource;
         setDetailText('ad-name', data.name);
         setDetailText('ad-range', data.start + ' – ' + data.end);
-        // Duração real: mesmo valor da dashboard, nunca em decimal de horas.
-        setDetailText('ad-main-value', data.value || '—');
+        var nightDuration = data.isSleep ? sleepNightDurationMinutes(data.sleepNight) : null;
+        var nightDurationText = nightDuration === null ? '--:--' : formatDuration(nightDuration);
+        setDetailText('ad-main-value', data.isSleep ? nightDurationText : data.value || '—');
+        setDetailText('ad-main-label', data.isSleep ? 'Duração da noite' : 'Duração');
         renderEffortSummary(data);
-        setDetailText('ad-duration', data.durationLong || data.value || '—');
+        setDetailText('ad-duration', data.isSleep ? nightDurationText : data.durationLong || data.value || '—');
         var icon = document.getElementById('ad-icon');
         if (icon) icon.innerHTML = data.icon || '';
         // Gráfico real (a partir da primeira medição de FC) + zonas (ocultas no Sono).
         var analysis = data.analysis || window.LoopEffort.analyze([], data.rawInicioMs || 0, data.rawFimMs || 0);
         var series = analysis.valid;
         var chartEnd = Number.isFinite(data.rawFimMs) ? data.rawFimMs : (series.length ? series[series.length - 1].t : 0);
-        renderHrChart(series, chartEnd, analysis.maxGapMs);
+        renderHrChart(series, chartEnd, analysis.maxGapMs, data.isSleep ? { min: 30, max: 90, labels: [90, 75, 60, 45, 30] } : null);
         var zonesWrap = document.getElementById('ad-zones');
         var hideZones = data.isSleep || data.isRecovery;
         if (zonesWrap) {
@@ -6029,10 +6799,17 @@
         closeActivityDetail();
         renderActivities();
       }
-      /* ---------- Editar início e fim ---------- */
-      function toLocalInput(ms) {
+      /* ---------- Editar início e fim (somente horário; o dia é fixo) ---------- */
+      function toTimeInput(ms) {
         var d = new Date(ms);
-        return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        return pad(d.getHours()) + ':' + pad(d.getMinutes());
+      }
+      function applyTimeOnDate(baseMs, timeValue) {
+        var match = /^(\d{2}):(\d{2})/.exec(timeValue || '');
+        if (!match || !Number.isFinite(baseMs)) return NaN;
+        var d = new Date(baseMs);
+        d.setHours(Number(match[1]), Number(match[2]), 0, 0);
+        return d.getTime();
       }
       function showEditError(message) {
         if (!editError) return;
@@ -6043,9 +6820,11 @@
         var data = currentDetailData;
         if (!data || !data.deleteSource || !editOverlay) return;
         setDetailMenu(false);
-        if (editSubtitle) editSubtitle.textContent = data.name + ' · ' + data.start + ' – ' + data.end;
-        if (editStart) editStart.value = toLocalInput(data.rawInicioMs);
-        if (editEnd) editEnd.value = toLocalInput(data.rawFimMs);
+        var refDate = new Date(data.rawInicioMs);
+        var dayLabel = pad(refDate.getDate()) + '/' + pad(refDate.getMonth() + 1) + '/' + refDate.getFullYear();
+        if (editSubtitle) editSubtitle.textContent = data.name + ' · ' + dayLabel + ' · ' + data.start + ' – ' + data.end;
+        if (editStart) editStart.value = toTimeInput(data.rawInicioMs);
+        if (editEnd) editEnd.value = toTimeInput(data.rawFimMs);
         showEditError('');
         editOverlay.hidden = false;
         if (editStart) editStart.focus();
@@ -6059,8 +6838,8 @@
       function saveEditActivity() {
         var data = currentDetailData;
         if (!data || !data.deleteSource) return;
-        var startMs = editStart && editStart.value ? new Date(editStart.value).getTime() : NaN;
-        var endMs = editEnd && editEnd.value ? new Date(editEnd.value).getTime() : NaN;
+        var startMs = editStart ? applyTimeOnDate(data.rawInicioMs, editStart.value) : NaN;
+        var endMs = editEnd ? applyTimeOnDate(data.rawFimMs, editEnd.value) : NaN;
         if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) { showEditError('Informe início e fim válidos.'); return; }
         if (endMs <= startMs) { showEditError('O horário de fim deve ser depois do início.'); return; }
         if (data.deleteSource === 'manual') {
@@ -6142,29 +6921,179 @@
       function selectedActivitiesDate() {
         return window.LoopDashboardDay ? window.LoopDashboardDay.getDate() : new Date();
       }
+      function dayUtcBounds(dayStr) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dayStr || ''));
+        if (!m) return null;
+        var startMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return { startMs: startMs, endMs: startMs + 86400000 };
+      }
+      function dayMetricRecord(dayStr) {
+        try {
+          if (!window.PerfData || typeof window.PerfData.getMetricsHistory !== 'function') return null;
+          return window.PerfData.getMetricsHistory().find(function (m) { return m && m.recorded_on === dayStr; }) || null;
+        } catch (error) { return null; }
+      }
+      function dayHealthRecords(dayStr) {
+        var bounds = dayUtcBounds(dayStr);
+        if (!bounds) return [];
+        try {
+          var all = window.LoopBLE && window.LoopBLE.getHealthRecords ? window.LoopBLE.getHealthRecords() : [];
+          return all.filter(function (rec) {
+            return rec && Number.isFinite(rec.timestamp) && rec.timestamp >= bounds.startMs && rec.timestamp < bounds.endMs;
+          }).sort(function (a, b) { return a.timestamp - b.timestamp; });
+        } catch (error) { return []; }
+      }
+      // Localiza ou reconstrói os dados de sono do dia a partir de qualquer fonte
+      // de medição real salva (blocos da pulseira, noites consolidadas, métricas
+      // sincronizadas na conta ou leituras de saúde do dia).
+      function resolveSleepForDay(dayStr) {
+        var night = null;
+        try { night = window.LoopBLE && window.LoopBLE.getSleepForDay ? window.LoopBLE.getSleepForDay(dayStr) : null; }
+        catch (error) { night = null; }
+        var metric = dayMetricRecord(dayStr);
+        var dayRecords = dayHealthRecords(dayStr);
+        var hasMeasurements = Boolean(night || metric || dayRecords.length);
+
+        if (night && metric) {
+          var enriched = Object.assign({}, night);
+          if (!(Number.isFinite(enriched.totalDormindoMin) && enriched.totalDormindoMin > 0) && Number.isFinite(metric.sleep_hours) && metric.sleep_hours > 0) {
+            enriched.totalDormindoMin = metric.sleep_hours * 60;
+          }
+          if ((enriched.despertares === null || enriched.despertares === undefined) && metric.awakenings !== null && metric.awakenings !== undefined) {
+            enriched.despertares = Number(metric.awakenings);
+          }
+          return { night: enriched, hasMeasurements: true };
+        }
+        if (night) return { night: night, hasMeasurements: true };
+
+        var hasSleepMetric = Boolean(metric && (
+          (Number.isFinite(metric.sleep_hours) && metric.sleep_hours > 0) ||
+          metric.deep_sleep !== null && metric.deep_sleep !== undefined ||
+          metric.awakenings !== null && metric.awakenings !== undefined ||
+          metric['sleep_%'] !== null && metric['sleep_%'] !== undefined
+        ));
+
+        // Janela das medições de saúde da madrugada/manhã do dia (00:00–12:00)
+        // para alimentar o gráfico de FC real quando não há blocos 0x0504.
+        var bounds = dayUtcBounds(dayStr);
+        var morningRecords = bounds
+          ? dayRecords.filter(function (rec) { return rec.timestamp < bounds.startMs + 12 * 3600000; })
+          : [];
+        var chartRecords = morningRecords.length ? morningRecords : dayRecords;
+        var inicioMs = chartRecords.length ? chartRecords[0].timestamp : null;
+        var fimMs = chartRecords.length ? chartRecords[chartRecords.length - 1].timestamp : null;
+
+        if (hasSleepMetric) {
+          var sleepMin = Number.isFinite(metric.sleep_hours) && metric.sleep_hours > 0 ? metric.sleep_hours * 60 : null;
+          var deepMin = Number.isFinite(metric.deep_sleep) && metric.deep_sleep >= 0 ? metric.deep_sleep * 60 : null;
+          var wakes = metric.awakenings !== null && metric.awakenings !== undefined && Number.isFinite(Number(metric.awakenings))
+            ? Number(metric.awakenings) : null;
+          var windowMin = (inicioMs !== null && fimMs !== null && fimMs > inicioMs) ? (fimMs - inicioMs) / 60000 : null;
+          var eff = null;
+          if (sleepMin !== null && windowMin !== null && windowMin >= sleepMin && windowMin > 0) {
+            eff = Math.round(Math.min(100, (sleepMin / windowMin) * 100));
+          } else if (sleepMin !== null && wakes !== null) {
+            // Quando só há horas dormidas + despertares na tabela metrics,
+            // estima a janela ativa sem ultrapassar 100%.
+            var estAwakeMin = wakes * 5;
+            eff = Math.round((sleepMin / (sleepMin + estAwakeMin)) * 100);
+          }
+          var syntheticNight = {
+            inicio: inicioMs !== null ? inicioMs : (bounds && sleepMin !== null ? bounds.startMs + 7 * 3600000 - sleepMin * 60000 : 0),
+            fim: fimMs !== null ? fimMs : (bounds && sleepMin !== null ? bounds.startMs + 7 * 3600000 : 0),
+            dormiuEm: inicioMs !== null ? sleepClockOf(inicioMs) : '--:--',
+            acordouEm: fimMs !== null ? sleepClockOf(fimMs) : '--:--',
+            profundoMin: deepMin,
+            leveMin: null,
+            remMin: null,
+            acordadoMin: (windowMin !== null && sleepMin !== null && windowMin >= sleepMin) ? (windowMin - sleepMin) : null,
+            totalDormindoMin: sleepMin,
+            janelaMonitoradaMin: windowMin !== null && sleepMin !== null && windowMin >= sleepMin ? windowMin : sleepMin,
+            tempoClassificadoMin: windowMin !== null && sleepMin !== null && windowMin >= sleepMin ? windowMin : sleepMin,
+            eficienciaSono: eff,
+            eficienciaConfiavel: true,
+            despertares: wakes,
+            hrvNoturno: metric.hrv_ms,
+            fcRepouso: metric.rhr_bpm,
+            fcMediaSono: metric.sleep_hr_bpm
+          };
+          return { night: syntheticNight, hasMeasurements: true };
+        }
+
+        if (chartRecords.length) {
+          var healthOnlyNight = {
+            inicio: inicioMs,
+            fim: fimMs > inicioMs ? fimMs : inicioMs + 60000,
+            dormiuEm: sleepClockOf(inicioMs),
+            acordouEm: sleepClockOf(fimMs),
+            profundoMin: null,
+            leveMin: null,
+            remMin: null,
+            acordadoMin: null,
+            totalDormindoMin: null,
+            janelaMonitoradaMin: fimMs > inicioMs ? (fimMs - inicioMs) / 60000 : null,
+            eficienciaSono: null,
+            despertares: null
+          };
+          return { night: healthOnlyNight, hasMeasurements: true };
+        }
+
+        return { night: null, hasMeasurements: hasMeasurements };
+      }
+      function buildSleepRowData(dayStr, nightOverride) {
+        var resolved = nightOverride ? { night: nightOverride, hasMeasurements: true } : resolveSleepForDay(dayStr);
+        var night = resolved.night;
+        var hasTotal = night && Number.isFinite(night.totalDormindoMin) && night.totalDormindoMin > 0;
+        var sleepAnalysis = night && Number.isFinite(night.inicio) && Number.isFinite(night.fim) && night.fim > night.inicio
+          ? sleepHrAnalysis(night) : null;
+        return {
+          row: {
+            color: SLEEP_COLOR, icon: ICONS.sono, name: 'Sono',
+            value: hasTotal ? formatDuration(night.totalDormindoMin) : '--:--',
+            durationLong: hasTotal ? formatLong(night.totalDormindoMin * 60000) : '—',
+            start: night && night.dormiuEm ? night.dormiuEm : '--:--',
+            end: night && night.acordouEm ? night.acordouEm : '--:--',
+            durationMin: hasTotal ? night.totalDormindoMin : null,
+            isSleep: true,
+            sleepDay: dayStr,
+            sleepNight: night,
+            analysis: sleepAnalysis,
+            rawInicioMs: night && Number.isFinite(night.inicio) ? night.inicio : 0,
+            rawFimMs: night && Number.isFinite(night.fim) ? night.fim : 0,
+            stats: null
+          },
+          hasMeasurements: resolved.hasMeasurements
+        };
+      }
+      function sleepScoreForDay(dayStr) {
+        var metric = dayMetricRecord(dayStr);
+        if (!metric && dayStr === dayKey(new Date())) {
+          try {
+            metric = window.LoopBLE && window.LoopBLE.getTodaySleepMetricValues
+              ? window.LoopBLE.getTodaySleepMetricValues() : null;
+          } catch (error) { metric = null; }
+        }
+        if (!metric) return null;
+        var saved = metric['sleep_%'];
+        var savedNumber = saved === null || saved === undefined || saved === '' ? NaN : Number(saved);
+        if (Number.isInteger(savedNumber) && savedNumber >= 0 && savedNumber <= 100) return savedNumber;
+        if (!window.PerfData || typeof window.PerfData.explainSleepScore !== 'function') return null;
+        try {
+          var profile = window.PerfData.getProfile ? window.PerfData.getProfile() : {};
+          var goal = profile && Number.isFinite(profile.sleep_goal) && profile.sleep_goal > 0 && profile.sleep_goal <= 24
+            ? profile.sleep_goal : (window.PerfData.DEFAULT_SLEEP_GOAL || 8);
+          var result = window.PerfData.explainSleepScore(metric, goal);
+          return result && Number.isInteger(result.score) && result.score >= 0 && result.score <= 100
+            ? result.score : null;
+        } catch (error) { return null; }
+      }
       function renderActivities() {
         var fragment = document.createDocumentFragment();
         var selected = dayKey(selectedActivitiesDate());
         var today = dayKey(new Date());
-        var night = null;
-        try { night = window.LoopBLE && window.LoopBLE.getSleepForDay ? window.LoopBLE.getSleepForDay(selected) : null; }
-        catch (error) { night = null; }
-        if (night || selected === today) {
-          var sleepAnalysis = night ? sleepHrAnalysis(night) : null;
-          fragment.appendChild(buildRow({
-            color: SLEEP_COLOR, icon: ICONS.sono, name: 'Sono',
-            value: night ? formatDuration(night.totalDormindoMin) : '--:--',
-            durationLong: night ? formatLong(night.totalDormindoMin * 60000) : '—',
-            start: night ? night.dormiuEm : '--:--',
-            end: night ? night.acordouEm : '--:--',
-            durationMin: night ? night.totalDormindoMin : null,
-            isSleep: true,
-            sleepNight: night,
-            analysis: sleepAnalysis,
-            rawInicioMs: night ? night.inicio : 0,
-            rawFimMs: night ? night.fim : 0,
-            stats: null
-          }));
+        var sleepInfo = buildSleepRowData(selected, null);
+        if (sleepInfo.hasMeasurements || selected === today) {
+          fragment.appendChild(buildRow(sleepInfo.row));
         }
         function rowDate(ms) {
           var d = new Date(ms);
@@ -6218,6 +7147,19 @@
                 stats: { avgFc: manualAvg, maxFc: manualMax, calories: null, avg30: null },
                 effort: manualEffort,
                 effortApplicable: isEffort,
+                isSleep: TYPES[a.type].cat === 'sono',
+                sleepNight: TYPES[a.type].cat === 'sono' ? {
+                  inicio: a.inicio,
+                  fim: a.fim,
+                  dormiuEm: formatClock(a.inicio),
+                  acordouEm: formatClock(a.fim),
+                  totalDormindoMin: durMin,
+                  janelaMonitoradaMin: durMin,
+                  tempoClassificadoMin: durMin,
+                  eficienciaSono: 100,
+                  eficienciaConfiavel: true,
+                  despertares: 0
+                } : null,
                 isRecovery: TYPES[a.type].cat === 'recuperacao',
                 exercises: Array.isArray(a.exercicios) ? a.exercicios : [],
                 rpeTarget: isEffort ? { source: 'manual', id: manualKey(a) } : null,
@@ -6587,7 +7529,9 @@
         }
       });
       document.addEventListener('keydown', function (event) {
-        if (event.key !== 'Escape' || !detailOverlay || detailOverlay.hidden) return;
+        if (event.key !== 'Escape') return;
+        if (sleepDetailPage && !sleepDetailPage.hidden) { closeSleepDetailPage(); return; }
+        if (!detailOverlay || detailOverlay.hidden) return;
         if (editOverlay && !editOverlay.hidden) { closeEditActivity(); return; }
         if (detailMenuDropdown && !detailMenuDropdown.hidden) { setDetailMenu(false); detailMenuButton.focus(); }
         else closeActivityDetail();
@@ -6603,8 +7547,100 @@
           });
         });
       }
+      /* ---------- Página própria de detalhes do sono (#sleep-detail-page) ---------- */
+      var sleepDetailPage = document.getElementById('sleep-detail-page');
+      var sleepDetailPageBack = document.getElementById('sdp-back');
+      var sleepDetailPageTrigger = null;
+      var sleepDetailPageData = null;
+      function openSleepDetailPage(data) {
+        if (!sleepDetailPage || !data) return;
+        sleepDetailPageData = data;
+        sleepDetailPageTrigger = document.activeElement;
+        var sleepScore = sleepScoreForDay(data.sleepDay || dayKey(new Date(data.rawFimMs || Date.now())));
+        var sleepScoreAvailable = Number.isInteger(sleepScore) && sleepScore >= 0 && sleepScore <= 100;
+        var scoreValue = document.getElementById('sdp-score-value');
+        var scoreProgress = document.getElementById('sdp-score-progress');
+        var scoreRing = document.getElementById('sdp-score-ring');
+        var scoreLabel = sleepScoreAvailable ? 'Pontuação do Sono: ' + sleepScore + '%' : 'Pontuação do Sono indisponível';
+        if (scoreValue) scoreValue.textContent = sleepScoreAvailable ? sleepScore + '%' : '--';
+        if (scoreProgress) {
+          scoreProgress.style.strokeDashoffset = String(sleepScoreAvailable ? 100 - sleepScore : 100);
+          scoreProgress.style.opacity = sleepScoreAvailable && sleepScore > 0 ? '1' : '0';
+        }
+        if (scoreRing) scoreRing.setAttribute('aria-label', scoreLabel);
+        setDetailText('sdp-score-description', scoreLabel + '. Índice informativo do sono, não é um diagnóstico.');
+        var nightDuration = sleepNightDurationMinutes(data.sleepNight);
+        var nightDurationText = nightDuration === null ? '--:--' : formatDuration(nightDuration);
+        // O topo mostra a data da noite (nunca o horário): "Hoje" ou "dd/mm".
+        var dayStr = data.sleepDay || dayKey(new Date(data.rawFimMs || Date.now()));
+        var todayStr = dayKey(new Date());
+        var dateLabel = dayStr === todayStr
+          ? 'Hoje'
+          : dayStr.slice(8, 10) + '/' + dayStr.slice(5, 7);
+        document.getElementById('sdp-name').textContent = dateLabel;
+        document.getElementById('sdp-range').textContent = data.start + ' – ' + data.end;
+        document.getElementById('sdp-main-value').textContent = nightDurationText;
+        document.getElementById('sdp-duration').textContent = nightDurationText;
+        var analysis = data.analysis || window.LoopEffort.analyze([], data.rawInicioMs || 0, data.rawFimMs || 0);
+        var series = analysis.valid;
+        var chartEnd = Number.isFinite(data.rawFimMs) ? data.rawFimMs : (series.length ? series[series.length - 1].t : 0);
+        renderHrChart(series, chartEnd, analysis.maxGapMs, { min: 30, max: 90, labels: [90, 75, 60, 45, 30] }, 'sdp');
+        var firstClock = series.length ? sleepClockOf(series[0].t) : data.start;
+        document.getElementById('sdp-chart-start').textContent = firstClock;
+        document.getElementById('sdp-chart-end').textContent = data.end;
+        renderSleepDetail(data, 'sdp');
+        document.getElementById('sdp-chart-note').textContent = series.length
+          ? series.length + ' medições reais de FC da pulseira a partir de ' + firstClock + ', em ordem cronológica. Nenhum valor é estimado.'
+          : 'Sem medições de FC nesta noite. Conecte e sincronize a pulseira em Gerenciar Loop.';
+        sleepDetailPage.hidden = false;
+        setBackgroundInert(true);
+        sleepDetailPageBack.focus();
+      }
+      function closeSleepDetailPage() {
+        if (!sleepDetailPage || sleepDetailPage.hidden) return;
+        sleepDetailPage.hidden = true;
+        sleepDetailPageData = null;
+        setBackgroundInert(false);
+        if (sleepDetailPageTrigger && sleepDetailPageTrigger.focus) sleepDetailPageTrigger.focus();
+      }
+      function openSleepForSelectedDay() {
+        var selected = dayKey(selectedActivitiesDate());
+        openSleepDetailPage(buildSleepRowData(selected, null).row);
+      }
+      function openSleepNight(night) {
+        if (!night) return;
+        var dayStr = Number.isFinite(night.fim) ? new Date(night.fim).toISOString().slice(0, 10) : dayKey(selectedActivitiesDate());
+        openSleepDetailPage(buildSleepRowData(dayStr, night).row);
+      }
+      if (sleepDetailPageBack) sleepDetailPageBack.addEventListener('click', closeSleepDetailPage);
+      if (sleepDetailPage) {
+        sleepDetailPage.addEventListener('click', function (event) {
+          if (event.target === sleepDetailPage) closeSleepDetailPage();
+        });
+      }
+      var conclusionSleepEl = document.getElementById('conclusion-sleep');
+      if (conclusionSleepEl) {
+        conclusionSleepEl.classList.add('cursor-pointer', 'active:scale-95', 'transition');
+        conclusionSleepEl.setAttribute('role', 'button');
+        conclusionSleepEl.tabIndex = 0;
+        conclusionSleepEl.addEventListener('click', openSleepForSelectedDay);
+        conclusionSleepEl.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openSleepForSelectedDay();
+          }
+        });
+      }
       window.addEventListener('loop-effort-config-changed', renderActivities);
-      window.LoopActivityDetail = { open: openActivityDetail, close: closeActivityDetail, openByKey: openDetailByKey };
+      window.LoopActivityDetail = {
+        open: openActivityDetail,
+        close: closeActivityDetail,
+        openByKey: openDetailByKey,
+        openSleepNight: openSleepNight,
+        openSleepForSelectedDay: openSleepForSelectedDay,
+        openSleepDetailPage: openSleepDetailPage,
+        closeSleepDetailPage: closeSleepDetailPage
+      };
 
       addButton.addEventListener('click', openSheet);
       closeButton.addEventListener('click', closeSheet);
@@ -6646,10 +7682,25 @@
       });
 
       /* ---------- Atualizações ---------- */
-      if (window.PerfData && typeof window.PerfData.on === 'function') {
-        window.PerfData.on('auth', function () { closeSheet(); renderActivities(); });
+      function refreshActivitiesAndOpenSleep() {
+        renderActivities();
+        if (sleepDetailPage && !sleepDetailPage.hidden && sleepDetailPageData && sleepDetailPageData.sleepDay) {
+          openSleepDetailPage(buildSleepRowData(sleepDetailPageData.sleepDay, null).row);
+          return;
+        }
+        if (detailOverlay && !detailOverlay.hidden && currentDetailData && currentDetailData.isSleep && currentDetailData.sleepDay) {
+          var trigger = detailTrigger;
+          openActivityDetail(buildSleepRowData(currentDetailData.sleepDay, null).row);
+          if (trigger) detailTrigger = trigger;
+        }
       }
-      window.addEventListener('loop-history-changed', renderActivities);
+      if (window.PerfData && typeof window.PerfData.on === 'function') {
+        window.PerfData.on('auth', function () { closeSheet(); refreshActivitiesAndOpenSleep(); });
+        window.PerfData.on('change', function (event) {
+          if (!event || event.kind === 'metrics') refreshActivitiesAndOpenSleep();
+        });
+      }
+      window.addEventListener('loop-history-changed', refreshActivitiesAndOpenSleep);
       window.addEventListener('loop-sport-sessions-changed', renderActivities);
       window.addEventListener('loop-dashboard-day-changed', function () {
         renderActivities();
