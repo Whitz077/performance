@@ -186,6 +186,13 @@
       letter-spacing: -.045em;
     }
     #sleep-detail-page #sdp-score-ring img { filter: drop-shadow(0 2px 8px rgba(0,0,0,.35)); }
+    #sleep-detail-page .sdp-factor-value {
+      font-family: "DINPro-Bold", "DIN Pro", Bahnschrift, "Arial Narrow", sans-serif;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+      letter-spacing: -.03em;
+    }
     @media (prefers-reduced-motion: no-preference) {
       .sleep-phase-fill { animation: sleep-phase-grow .45s ease-out both; }
       .sleep-phase:nth-child(2) .sleep-phase-fill { animation-delay: .04s; }
@@ -1161,13 +1168,13 @@
           <div class="flex flex-col items-center text-center">
             <div id="sdp-score-ring" role="img" aria-label="Sono: pontuação indisponível" aria-describedby="sdp-score-description" class="relative size-60 sm:size-64">
               <svg viewBox="0 0 120 120" class="size-full -rotate-90" aria-hidden="true">
-                <circle cx="60" cy="60" r="53" fill="none" stroke="#262D34" stroke-width="7.5" />
+                <circle cx="60" cy="60" r="53" fill="none" stroke="#394045" stroke-width="7.5" />
                 <circle id="sdp-score-progress" cx="60" cy="60" r="53" pathLength="100" fill="none" stroke="#79a3c2" stroke-width="7.5" stroke-linecap="butt" stroke-dasharray="100 100" stroke-dashoffset="100" style="opacity:0" />
               </svg>
-              <span class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+              <span class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <img src="/images/loopo.png" alt="" width="640" height="166" draggable="false" oncontextmenu="return false"
-                  class="pointer-events-none h-7 w-auto select-none opacity-80" style="-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none" aria-hidden="true" />
-                <span id="sdp-score-value" class="flex items-baseline justify-center text-5xl font-bold leading-none text-white">--</span>
+                  class="pointer-events-none h-4 w-auto -translate-y-1 select-none opacity-75" style="-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none" aria-hidden="true" />
+                <span id="sdp-score-value" class="mt-1 flex items-baseline justify-center text-6xl font-bold leading-none text-white">--</span>
               </span>
             </div>
             <p id="sdp-score-caption" class="mt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Pontuação do Sono</p>
@@ -1177,6 +1184,92 @@
             <p id="sdp-main-value" class="text-[2rem] font-bold leading-none tracking-tight text-[#79a3c2] tabular-nums">—</p>
             <p id="sdp-main-label" class="mt-1 text-[9px] font-bold uppercase tracking-[0.14em] text-white/50">Duração da noite</p>
           </div>
+
+          <!-- Indicadores do sono (somente design; valores ainda não conectados) -->
+          <section id="sdp-score-factors" aria-label="Indicadores do sono" class="relative mt-6 rounded-xl border border-white/5 bg-[#23262B]">
+            <span class="absolute -top-[7px] left-1/2 size-0 -translate-x-1/2 border-x-[7px] border-b-[7px] border-x-transparent border-b-[#23262B]" aria-hidden="true"></span>
+            <ul class="divide-y divide-white/5">
+              <li class="flex items-center gap-3 px-4 py-3">
+                <span class="flex size-5 shrink-0 items-center justify-center text-white/60" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                </span>
+                <span class="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Horas vs. necessário</span>
+                <span class="flex items-center gap-3">
+                  <span class="flex items-center gap-[3px]" aria-hidden="true">
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-6 rounded-[1px] bg-[#17C964]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#17C964]"></span>
+                  </span>
+                  <span class="w-12 text-right text-base font-bold tabular-nums text-white sdp-factor-value">100%</span>
+                </span>
+              </li>
+              <li class="flex items-center gap-3 px-4 py-3">
+                <span class="flex size-5 shrink-0 items-center justify-center text-white/60" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+                </span>
+                <span class="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Consistência do sono</span>
+                <span class="flex items-center gap-3">
+                  <span class="flex items-center gap-[3px]" aria-hidden="true">
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#17C964]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#17C964]"></span>
+                    <span class="h-1 w-6 rounded-[1px] bg-[#17C964]"></span>
+                  </span>
+                  <span class="w-12 text-right text-base font-bold tabular-nums text-white sdp-factor-value">80%</span>
+                </span>
+              </li>
+              <li class="flex items-center gap-3 px-4 py-3">
+                <span class="flex size-5 shrink-0 items-center justify-center text-white/60" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 5-7 4 5"/><path d="M3 21h18"/></svg>
+                </span>
+                <span class="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Eficiência do sono</span>
+                <span class="flex items-center gap-3">
+                  <span class="flex items-center gap-[3px]" aria-hidden="true">
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#17C964]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#17C964]"></span>
+                    <span class="h-1 w-6 rounded-[1px] bg-[#17C964]"></span>
+                  </span>
+                  <span class="w-12 text-right text-base font-bold tabular-nums text-white sdp-factor-value">96%</span>
+                </span>
+              </li>
+              <li class="flex items-center gap-3 px-4 py-3">
+                <span class="flex size-5 shrink-0 items-center justify-center text-white/60" aria-hidden="true">
+                  <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a8 8 0 0 1 16 0"/><path d="M12 14l3-4"/></svg>
+                </span>
+                <span class="min-w-0 flex-1 truncate text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">Estresse do sono</span>
+                <span class="flex items-center gap-3">
+                  <span class="flex items-center gap-[3px]" aria-hidden="true">
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-3 rounded-[1px] bg-[#3A4146]"></span>
+                    <span class="h-1 w-6 rounded-[1px] bg-[#3A4146]"></span>
+                  </span>
+                  <span class="w-12 text-right text-base font-bold tabular-nums text-white sdp-factor-value">0%</span>
+                  <span class="text-white/40" aria-hidden="true">
+                    <svg class="size-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>
+                  </span>
+                </span>
+              </li>
+            </ul>
+            <div class="flex items-center justify-between gap-2 border-t border-white/5 bg-[#1B2024] px-4 py-2.5">
+              <span class="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-white/70"><span class="h-1 w-3 rounded-[1px] bg-[#F5A623]" aria-hidden="true"></span>Fraco</span>
+              <span class="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-white/70"><span class="h-1 w-3 rounded-[1px] bg-[#8E99A4]" aria-hidden="true"></span>Suficiente</span>
+              <span class="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.12em] text-white/70"><span class="h-1 w-3 rounded-[1px] bg-[#17C964]" aria-hidden="true"></span>Ótimo</span>
+            </div>
+          </section>
         </div>
 
         <div class="mt-5">
