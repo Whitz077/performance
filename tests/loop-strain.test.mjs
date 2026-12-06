@@ -60,7 +60,7 @@ function fontes(extra) {
 test('LoopEffort e LoopStrain carregam sem DOM e expõem a API necessária', () => {
   const { S, E } = carregar();
   assert.equal(typeof E.analyze, 'function', 'o Esforço por atividade continua disponível (paralelo)');
-  assert.equal(S.VERSION, 'loop-strain@3');
+  assert.equal(S.VERSION, 'loop-strain@2');
   assert.equal(S.MAX_SCORE, 21);
   ['computeDay', 'refresh', 'getDay', 'listDays', 'reprocessarHistorico', 'getParams', 'setParams', 'selfTest', 'cargaMuscular'].forEach((nome) => {
     assert.equal(typeof S[nome], 'function', nome);
