@@ -81,7 +81,10 @@ async function main() {
   console.log(`OK: performance-core-module atualizado (${code.length} bytes; ${count} scripts inline validados).`);
 }
 
-main().catch((err) => {
+import { pathToFileURL } from 'node:url';
+
+// Só executa como CLI (permite importar compileInlineCore nos testes).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((err) => {
   console.error(err);
   process.exit(1);
 });

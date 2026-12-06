@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const coreModuleCode = (html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/) || [])[1];
+if (!coreModuleCode) throw new Error('performance-core-module não encontrado em index.html');
 const ini = html.indexOf('ETAPA 1 — Integração BLE Loop Life (SOOP)');
 const abertura = html.indexOf('>', html.lastIndexOf('<script>', ini)) + 1;
 // Vai até o fim do IIFE do módulo (inclui o render inicial do cartão).
@@ -90,6 +92,7 @@ function criar(horas, armazenamento, conectado = true) {
     location: jan.location, console: jan.console, setTimeout, clearTimeout, setInterval, clearInterval, Date: DataSimulada,
     requestAnimationFrame: jan.requestAnimationFrame, cancelAnimationFrame: noop, matchMedia: jan.matchMedia, getComputedStyle: jan.getComputedStyle,
     Intl, Uint8Array, DataView, Set, Map, Promise, JSON, Math, Number, String, Array, Object, Error, Boolean, isFinite, parseInt, parseFloat, Event: jan.Event }));
+  vm.runInContext(coreModuleCode, ctx, { filename: 'performance-core-module.js' });
   vm.runInContext(codigo, ctx, { filename: 'ble.js' });
   return { BLE: jan.LoopBLE, jan, escritas, documento, elemento, avancar: (n) => { relogio += n; }, base };
 }

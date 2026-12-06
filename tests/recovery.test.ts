@@ -108,3 +108,74 @@ describe('recovery@2 — rejeita "80 falso"', () => {
     assert.equal(b3.sufficientForHrvRhr, false);
   });
 });
+
+describe('recovery@2 — linha de base elegível (apenas histórico, sem o próprio dia)', () => {
+  const noon = (day: number, minutes = 0) => new Date(Date.UTC(2026, 2, day, 12, minutes)).toISOString();
+  const mk = (id: string, at: string, v: Partial<MetricRecord>): MetricRecord => ({ id, recorded_at: at, ...v });
+  const history = (n: number) => Array.from({ length: n }, (_, i) => mk('h' + i, noon(1 + i), { hrv_ms: 50 + (i % 4), rhr_bpm: 50 + (i % 3) }));
+  const today = mk('today', noon(20), { hrv_ms: 55, rhr_bpm: 51, 'sleep_%': 85 });
+
+  it('registro anterior DO MESMO DIA não entra na linha de base (e é reportado)', () => {
+    const sameDayEarlier = mk('same', noon(20, -30), { hrv_ms: 200, rhr_bpm: 100 });
+    const withSame = explain([...history(6), sameDayEarlier, today], today);
+    const without = explain([...history(6), today], today);
+    assert.equal(withSame.score, without.score, 'o registro do próprio dia não pode alterar a nota');
+    assert.equal(withSame.baselineRecords, 6);
+    assert.match(withSame.reason, /1 registro\(s\) do próprio dia excluído/);
+  });
+  it('registros futuros não entram na linha de base', () => {
+    const future = mk('f', noon(25), { hrv_ms: 10, rhr_bpm: 90 });
+    assert.equal(explain([...history(6), future, today], today).score, explain([...history(6), today], today).score);
+  });
+  it('duplicatas (mesmo id ou mesmo instante) contam uma única vez', () => {
+    const dupId = mk('h0', noon(9), { hrv_ms: 99, rhr_bpm: 99 });
+    const dupTs = mk('other', noon(2), { hrv_ms: 99, rhr_bpm: 99 });   // mesmo instante de h1
+    const r = explain([...history(6), dupId, dupTs, today], today);
+    assert.equal(r.baselineRecords, 6);
+    assert.match(r.reason, /2 duplicado\(s\) ignorado\(s\)/);
+    assert.equal(r.score, explain([...history(6), today], today).score);
+  });
+  it('datas inválidas são ignoradas e reportadas', () => {
+    const bad = [mk('b1', 'não-é-data', { hrv_ms: 1, rhr_bpm: 1 }), mk('b2', '', { hrv_ms: 1 }), { id: 'b3', hrv_ms: 40 } as MetricRecord];
+    const r = explain([...history(6), ...bad, today], today);
+    assert.equal(r.baselineRecords, 6);
+    assert.match(r.reason, /3 com data inválida/);
+  });
+  it('registros em número suficiente MAS com VFC inválida (0) → VFC sem baseline e nota indisponível (nunca 80 neutro)', () => {
+    const zeros = Array.from({ length: 8 }, (_, i) => mk('z' + i, noon(1 + i), { hrv_ms: 0, rhr_bpm: 50 + (i % 3) }));
+    const r = explain([...zeros, today], today);
+    const hrv = r.components?.find((c) => c.key === 'hrv');
+    assert.equal(hrv?.quality, 'baseline_insufficient');
+    assert.equal(hrv?.score, null);
+    assert.equal(r.score, null);
+    assert.equal(r.sufficient, false);
+    assert.match(r.reason, /Baseline insuficiente/);
+  });
+  it('registros em número suficiente MAS com FCR fora da faixa → FCR sem baseline e nota indisponível', () => {
+    const noRhr = Array.from({ length: 8 }, (_, i) => mk('r' + i, noon(1 + i), { hrv_ms: 50 + i, rhr_bpm: 5 }));
+    const r = explain([...noRhr, today], today);
+    assert.equal(r.components?.find((c) => c.key === 'rhr')?.quality, 'baseline_insufficient');
+    assert.equal(r.score, null);
+  });
+  it('cada componente informa sua própria suficiência e origem (n do baseline e fonte)', () => {
+    const r = explain([...history(6), today], today);
+    const hrv = r.components!.find((c) => c.key === 'hrv')!;
+    assert.equal(hrv.baselineN, 6);
+    assert.equal(hrv.baselineSource, 'window');
+    assert.ok(typeof hrv.baselineMean === 'number' && typeof hrv.z === 'number');
+    assert.equal(r.components!.find((c) => c.key === 'sleep')!.baselineN, 0);
+  });
+  it('VFC interpretada como RMSSD em ms: acima de 250 ms é suspeita, mas entra com ressalva explícita', () => {
+    const hi = mk('hi', noon(20), { hrv_ms: 300, rhr_bpm: 51 });
+    const r = explain([...history(6), hi], hi);
+    assert.equal(r.components!.find((c) => c.key === 'hrv')!.quality, 'suspicious');
+    assert.match(r.reason, /250 ms/);
+  });
+  it('determinismo: mesma entrada → mesma saída; edição retroativa muda apenas as notas posteriores', () => {
+    const a = explain([...history(8), today], today);
+    const b = explain([...history(8), today], today);
+    assert.deepEqual(a, b);
+    const edited = history(8); edited[7] = { ...edited[7], hrv_ms: 20 };
+    assert.notEqual(explain([...edited, today], today).score, a.score);
+  });
+});

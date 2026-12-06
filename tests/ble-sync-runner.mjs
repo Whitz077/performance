@@ -11,6 +11,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const coreModuleCode = (html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/) || [])[1];
+if (!coreModuleCode) throw new Error('performance-core-module não encontrado em index.html');
 const inicio = html.indexOf('ETAPA 1 — Integração BLE Loop Life (SOOP)');
 const fim = html.indexOf('BLE.getSportListenerCount = function ()');
 assert.ok(inicio > 0 && fim > inicio, 'módulo BLE não encontrado em index.html');
@@ -154,6 +156,7 @@ function criarAmbiente() {
     Intl, Uint8Array, DataView, Set, Map, Promise, JSON, Math, Number, String, Array, Object, Error, Boolean, isFinite, parseInt, parseFloat,
     Event: janela.Event, CustomEvent: janela.Event
   }));
+  vm.runInContext(coreModuleCode, contexto, { filename: 'performance-core-module.js' });
   vm.runInContext(codigo, contexto, { filename: 'ble.js' });
   // O módulo agenda polls com setTimeout (recorrentes). Depois dos testes, o
   // processo precisa terminar: o teste encerra explicitamente.

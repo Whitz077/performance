@@ -48,6 +48,8 @@ export interface BaselineInfo {
   sufficientForRhr: boolean;
   sufficientForHrvRhr: boolean;
   note?: string;
+  // Registros descartados ao montar a linha de base (auditável).
+  audit?: { excludedSameDay: number; duplicates: number; invalidTimestamp: number };
 }
 
 export interface MetricRecord {
@@ -175,12 +177,25 @@ export function baselineRecords(history: MetricRecord[] | null | undefined, curr
       note: 'Registro atual sem timestamp válido.' };
   }
   const currId = current ? (current as MetricRecord).id : undefined;
-  const prior = (history || []).filter((m) => {
+  // Linha de base = apenas dados históricos ELEGÍVEIS: nunca o próprio dia avaliado (nem registros anteriores do
+  // mesmo dia civil local), sem duplicatas (mesmo id ou mesmo instante) e com data válida.
+  const currentDay = dayKey(now);
+  const audit = { excludedSameDay: 0, duplicates: 0, invalidTimestamp: 0 };
+  const seen = new Set<string>();
+  const eligible: MetricRecord[] = [];
+  for (const m of history || []) {
     const t = recordTs(m);
-    if (!t) return false;
-    if (currId !== undefined && m.id !== undefined && String(m.id) === String(currId)) return false;
-    return t < now;
-  }).sort((a, b) => (recordTs(a) as number) - (recordTs(b) as number));
+    if (t === null) { audit.invalidTimestamp++; continue; }
+    if (currId !== undefined && m.id !== undefined && String(m.id) === String(currId)) continue;
+    if (t >= now) continue;
+    if (dayKey(t) === currentDay) { audit.excludedSameDay++; continue; }
+    const idKey = m.id !== undefined && m.id !== null ? 'id:' + String(m.id) : 'ts:' + t;
+    const tsKey = 'ts:' + t;
+    if (seen.has(idKey) || seen.has(tsKey)) { audit.duplicates++; continue; }
+    seen.add(idKey); seen.add(tsKey);
+    eligible.push(m);
+  }
+  const prior = eligible.sort((a, b) => (recordTs(a) as number) - (recordTs(b) as number));
 
   const build = (list: MetricRecord[], src: BaselineInfo['source'], note?: string): BaselineInfo => {
     const recent = list.filter((m) => now - (recordTs(m) as number) <= WINDOW_DAYS * DAY_MS);
@@ -198,7 +213,7 @@ export function baselineRecords(history: MetricRecord[] | null | undefined, curr
       ? nRRecent >= MIN_WINDOW_RECORDS
       : nR >= MIN_TOTAL_HISTORY;
     return {
-      records: list, source: src, withinWindow: recent.length,
+      records: list, source: src, withinWindow: recent.length, audit,
       nValidHrv: nH, nValidRhr: nR,
       sufficientForHrv: sH, sufficientForRhr: sR, sufficientForHrvRhr: sH && sR,
       note
@@ -208,7 +223,7 @@ export function baselineRecords(history: MetricRecord[] | null | undefined, curr
   if (!prior.length) {
     return { records: [], source: 'current', withinWindow: 0, nValidHrv: 0, nValidRhr: 0,
       sufficientForHrv: false, sufficientForRhr: false, sufficientForHrvRhr: false,
-      note: 'Sem histórico anterior; só existe o dia corrente.' };
+      note: 'Sem histórico anterior; só existe o dia corrente.', audit };
   }
   const recent = prior.filter((m) => now - (recordTs(m) as number) <= WINDOW_DAYS * DAY_MS);
   if (recent.length >= MIN_WINDOW_RECORDS) return build(recent, 'window');
@@ -292,6 +307,13 @@ export function explain(history: MetricRecord[] | null | undefined, currentMetri
   const baseline = baselineRecords(history || [], current);
   const components: ComponentInfo[] = [];
   const reasons: string[] = [];
+  if (baseline.audit) {
+    const a = baseline.audit; const parts: string[] = [];
+    if (a.excludedSameDay) parts.push(a.excludedSameDay + ' registro(s) do próprio dia excluído(s) da linha de base');
+    if (a.duplicates) parts.push(a.duplicates + ' duplicado(s) ignorado(s)');
+    if (a.invalidTimestamp) parts.push(a.invalidTimestamp + ' com data inválida ignorado(s)');
+    if (parts.length) reasons.push(parts.join('; ') + '.');
+  }
 
   // HRV — sempre adicionamos o componente (disponível ou não) para transparência.
   const hrvRes = validHrvWrap(current.hrv_ms);

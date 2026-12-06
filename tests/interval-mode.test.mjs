@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 
 const runner = fileURLToPath(new URL('./interval-mode-runner.mjs', import.meta.url));
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -27,8 +28,15 @@ test('os dois comandos 0x010C são frames válidos (comprimento + CRC16) e estã
   const ok = (b) => b.length === (b[2] | (b[3] << 8)) && crc16(b.slice(0, -2)) === (b[b.length - 2] | (b[b.length - 1] << 8));
   const sono = [0x01, 0x0C, 0x08, 0x00, 0x01, 0x02, 0x2B, 0x56], dia = [0x01, 0x0C, 0x08, 0x00, 0x01, 0x01, 0x48, 0x66];
   assert.ok(ok(sono) && ok(dia), 'CRC16 correto');
-  assert.match(ble, /\[0x01, 0x0C, 0x08, 0x00, 0x01, 0x02, 0x2B, 0x56\]/, 'comando do Modo Sono');
-  assert.match(ble, /\[0x01, 0x0C, 0x08, 0x00, 0x01, 0x01, 0x48, 0x66\]/, 'comando do Modo Dia');
+  // Os bytes agora vêm do protocolo oficial (src/lib/ble/protocol.ts) compilado no bundle de produção:
+  // executamos o bundle real e comparamos, em vez de procurar texto literal.
+  const win = {};
+  vm.runInContext(html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/)[1], vm.createContext({ window: win, console, setTimeout, clearTimeout }));
+  assert.deepEqual([...win.LoopBLEProtocol.MEASUREMENT_INTERVAL_COMMANDS[2]], sono, 'comando do Modo Sono (bundle de produção)');
+  assert.deepEqual([...win.LoopBLEProtocol.MEASUREMENT_INTERVAL_COMMANDS[1]], dia, 'comando do Modo Dia (bundle de produção)');
+  assert.deepEqual([...win.LoopBLEProtocol.MEASUREMENT_INTERVAL_COMMANDS[10]], [0x01, 0x0C, 0x08, 0x00, 0x01, 0x0A, 0x23, 0xD7], 'comando de 10 min');
+  assert.match(ble, /Protocol\.MEASUREMENT_INTERVAL_COMMANDS\[2\]/, 'o módulo BLE consome o protocolo oficial');
+  assert.doesNotMatch(ble, /\[0x01, 0x0C, 0x08, 0x00, 0x01, 0x0[12], 0x[0-9A-F]{2}, 0x[0-9A-F]{2}\]/, 'sem cópia literal dos comandos no módulo BLE');
   assert.match(ble, /vwar_interval_mode/, 'chave do localStorage');
 });
 

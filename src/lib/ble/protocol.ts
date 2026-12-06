@@ -1,256 +1,401 @@
-// LoopBLE protocol — parsing, framing, command queue and CRC.
-// Puro, sem dependência de Web Bluetooth: os dados chegam via feed() e os
-// comandos saem por uma fila serializada, com confirmação por ACK.
+// Protocolo YCBT / Loop Life VWAR — ÚNICA implementação oficial de framing, CRC,
+// parser incremental, fila de comandos com ACK e diagnóstico.
+// É compilada para o bundle inline de index.html (src/lib/inline-core.ts) e exposta como
+// window.LoopBLEProtocol: o código testado é o mesmo código executado em produção.
 //
-// Estado da conexão é uma máquina de estados explícita.
-// O parser é incremental e tolera fragmentos e pacotes concatenados.
-// CRC-16/CCITT-FALSE (0x1021, init 0xFFFF) conforme usado no hardware.
+// Formato do pacote (confirmado no hardware):
+//   [CMD][SUBCMD][LEN_L][LEN_H][PAYLOAD...][CRC_L][CRC_H]
+//   LEN = comprimento TOTAL (cabeçalho de 4 bytes + payload + CRC de 2 bytes).
+//   CRC = CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) sobre os bytes [0 .. LEN-3], little-endian.
+//
+// Este módulo NÃO inventa comandos: só contém os comandos confirmados no hardware pelo usuário.
 
-export const BLE_VERSION = 'loop-ble@2';
+export const BLE_VERSION = 'loop-ble@3';
 
-export type ConnectionState =
-  | 'idle'
-  | 'connecting'
-  | 'discovering'
-  | 'ready'
-  | 'syncing'
-  | 'disconnecting'
-  | 'error';
+export const BLE_IDS = Object.freeze({
+  deviceName: 'SOOP EECB',
+  service: 'be940000-7333-be46-b7ae-689e71722bd5',
+  commandCharacteristic: 'be940001-7333-be46-b7ae-689e71722bd5',
+  dataCharacteristic: 'be940003-7333-be46-b7ae-689e71722bd5'
+});
 
-export interface Frame {
-  cmd: number;
-  payload: Uint8Array;
-  length: number;
-  raw: Uint8Array;
-  receivedAt: number;
+export type Bytes = ArrayLike<number>;
+export const HEADER_BYTES = 4;
+export const CRC_BYTES = 2;
+export const MIN_FRAME_BYTES = HEADER_BYTES + CRC_BYTES;
+
+// ---------------------------------------------------------------- comandos confirmados
+export interface KnownCommand {
+  readonly name: string;
+  readonly bytes: readonly number[];
+  // 'confirmed': confirmado no hardware pelo usuário. 'in-production-unverified': usado pelo app
+  // antes desta auditoria, estruturalmente válido (LEN/CRC), sem confirmação registrada.
+  readonly status: 'confirmed' | 'in-production-unverified';
+  readonly note?: string;
 }
 
-export interface QueueItem {
-  id: number;
-  payload: Uint8Array;
-  ackPredicate?: (frame: Frame) => boolean;
-  timeoutMs: number;
-  sentAt: number | null;
-  resolve: (f: Frame | null) => void;
-  reject: (e: Error) => void;
-  timer?: ReturnType<typeof setTimeout>;
-}
+export const COMMANDS = Object.freeze({
+  battery: { name: 'Bateria', bytes: [0x02, 0x1B, 0x06, 0x00, 0x9C, 0x70], status: 'confirmed' },
+  healthHistory: { name: 'Histórico de saúde', bytes: [0x05, 0x09, 0x06, 0x00, 0xB2, 0x0C], status: 'confirmed' },
+  sleepHistory: { name: 'Histórico de sono', bytes: [0x05, 0x04, 0x06, 0x00, 0xE3, 0x4E], status: 'confirmed' },
+  interval1Min: { name: 'Intervalo 1 min', bytes: [0x01, 0x0C, 0x08, 0x00, 0x01, 0x01, 0x48, 0x66], status: 'confirmed' },
+  interval2Min: { name: 'Intervalo 2 min', bytes: [0x01, 0x0C, 0x08, 0x00, 0x01, 0x02, 0x2B, 0x56], status: 'confirmed' },
+  interval10Min: { name: 'Intervalo 10 min', bytes: [0x01, 0x0C, 0x08, 0x00, 0x01, 0x0A, 0x23, 0xD7], status: 'confirmed' }
+} satisfies Record<string, KnownCommand>);
 
-// ---- CRC-16/CCITT-FALSE ----
-export function crc16(bytes: Uint8Array | Array<number>, start = 0, end = bytes.length): number {
+// Comando de bateria que o app já enviava ANTES da auditoria (index.html). Diverge do confirmado
+// acima (02 1B 06 00 9C 70). Ambos têm LEN/CRC válidos; qual deles a VWAR responde corretamente
+// só pode ser decidido no hardware (ver docs/BLE_HARDWARE_VALIDATION.md). Preservado sem alteração.
+export const LEGACY_BATTERY_COMMAND_IN_PRODUCTION: KnownCommand = Object.freeze({
+  name: 'Bateria (legado em produção)',
+  bytes: [0x02, 0x00, 0x08, 0x00, 0x47, 0x43, 0x6F, 0xEC],
+  status: 'in-production-unverified',
+  note: 'Resposta esperada pelo parser do app: 02 00 1E 00 … (30 bytes).'
+});
+
+export const MEASUREMENT_INTERVAL_COMMANDS: Readonly<Record<number, readonly number[]>> = Object.freeze({
+  1: COMMANDS.interval1Min.bytes,
+  2: COMMANDS.interval2Min.bytes,
+  10: COMMANDS.interval10Min.bytes
+});
+
+// ACK observado para os comandos de intervalo (0x010C).
+export const MEASUREMENT_ACK: readonly number[] = Object.freeze([0x01, 0x0C, 0x07, 0x00, 0x00, 0xFF, 0x71]);
+
+// ---------------------------------------------------------------- CRC e framing
+export function crc16(bytes: Bytes, start = 0, end = bytes.length): number {
   let crc = 0xFFFF;
   for (let i = start; i < end; i++) {
-      crc ^= (bytes[i] << 8) & 0xFFFF;
-      for (let bit = 0; bit < 8; bit++) {
-        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
-      }
+    crc ^= (bytes[i] & 0xFF) << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+    }
   }
   return crc;
 }
 
-// ---- Frame validation ----
-// Layout (conforme o firmware da pulseira):
-//   byte[0]  : classe/marcador (0x01 comando, 0x02 bateria, 0x03/0x04/0x05/0x07 respostas/eventos)
-//   byte[1]  : comando (ex.: 0x0C para o comando de intervalo)
-//   byte[2..3] : comprimento TOTAL do frame em bytes (uint16 LE), incluindo
-//                cabeçalho (4 bytes) e CRC (2 bytes). Mínimo 6.
-//   byte[4..total-3] : payload
-//   byte[total-2..total-1] : CRC-16/CCITT-FALSE (uint16 LE) calculado sobre bytes 0..total-3.
-export function isValidFrame(bytes: Uint8Array, offset = 0, length?: number): boolean {
-  const end = offset + (length ?? bytes.length - offset);
-  const total = end - offset;
-  if (total < 6) return false;
-  if (end > bytes.length) return false;
-  const L = bytes[offset + 2] | (bytes[offset + 3] << 8);
-  if (L !== total || L < 6) return false;
-  const crcReceived = bytes[end - 2] | (bytes[end - 1] << 8);
-  return crc16(bytes, offset, end - 2) === crcReceived;
+export function isValidFrame(bytes: Bytes, offset = 0, length?: number): boolean {
+  const total = length === undefined ? bytes.length - offset : length;
+  const end = offset + total;
+  if (!Number.isInteger(total) || !Number.isInteger(offset) || offset < 0) return false;
+  if (total < MIN_FRAME_BYTES || end > bytes.length) return false;
+  const declared = (bytes[offset + 2] & 0xFF) | ((bytes[offset + 3] & 0xFF) << 8);
+  if (declared !== total) return false;
+  const received = (bytes[end - 2] & 0xFF) | ((bytes[end - 1] & 0xFF) << 8);
+  return crc16(bytes, offset, end - 2) === received;
 }
 
-// ---- Parser incremental ----
-export class FrameParser {
-  private buffer: number[] = [];
-  private stats = {
-    totalBytes: 0,
-    frames: 0,
-    crcErrors: 0,
-    truncated: 0,
-    oversize: 0,
-    resyncs: 0
-  };
-  // onFrame is called for every successfully verified frame.
-  constructor(private onFrame: (frame: Frame) => void, private maxFrameBytes = 2048) {}
+export interface Frame {
+  readonly cmd: number;      // byte 0
+  readonly subcmd: number;   // byte 1
+  readonly payload: Uint8Array;
+  readonly length: number;   // tamanho do payload
+  readonly totalLength: number;
+  readonly raw: Uint8Array;
+  readonly receivedAt: number;
+}
 
-  feed(chunk: Array<number> | Uint8Array): void {
-    for (let i = 0; i < chunk.length; i++) {
-      this.buffer.push(chunk[i] & 0xFF);
+function toFrame(raw: Uint8Array, receivedAt: number): Frame {
+  const payload = raw.slice(HEADER_BYTES, raw.length - CRC_BYTES);
+  return { cmd: raw[0], subcmd: raw[1], payload, length: payload.length, totalLength: raw.length, raw, receivedAt };
+}
+
+// Interpreta EXATAMENTE um pacote completo; devolve null se o tamanho ou o CRC forem inválidos.
+export function parseFrame(bytes: Bytes, receivedAt: number = Date.now()): Frame | null {
+  if (!isValidFrame(bytes)) return null;
+  return toFrame(Uint8Array.from(Array.prototype.slice.call(bytes) as number[]), receivedAt);
+}
+
+export function buildFrame(cmd: number, subcmd: number, payload: Bytes = []): Uint8Array {
+  const total = MIN_FRAME_BYTES + payload.length;
+  if (total > 0xFFFF) throw new RangeError('Pacote maior que 65535 bytes.');
+  const out = new Uint8Array(total);
+  out[0] = cmd & 0xFF; out[1] = subcmd & 0xFF; out[2] = total & 0xFF; out[3] = (total >> 8) & 0xFF;
+  for (let i = 0; i < payload.length; i++) out[HEADER_BYTES + i] = payload[i] & 0xFF;
+  const crc = crc16(out, 0, total - CRC_BYTES);
+  out[total - 2] = crc & 0xFF; out[total - 1] = (crc >> 8) & 0xFF;
+  return out;
+}
+
+export function isMeasurementAckBytes(bytes: Bytes): boolean {
+  if (!bytes || bytes.length !== MEASUREMENT_ACK.length || !isValidFrame(bytes)) return false;
+  for (let i = 0; i < MEASUREMENT_ACK.length; i++) if (bytes[i] !== MEASUREMENT_ACK[i]) return false;
+  return true;
+}
+export function isMeasurementAckFrame(frame: Frame): boolean { return isMeasurementAckBytes(frame.raw); }
+
+// ---------------------------------------------------------------- diagnóstico (sem dados sensíveis)
+export type DiagnosticValue = string | number | boolean;
+export interface DiagnosticEntry { readonly at: number; readonly scope: string; readonly code: string; readonly detail?: Readonly<Record<string, DiagnosticValue>>; }
+
+// Registra apenas códigos e contagens (nunca bytes de payload fisiológico).
+export class DiagnosticLog {
+  private list: DiagnosticEntry[] = [];
+  private tally: Record<string, number> = {};
+  constructor(private readonly max = 200) {}
+  add(scope: string, code: string, detail?: Record<string, DiagnosticValue>): void {
+    const clean: Record<string, DiagnosticValue> = {};
+    if (detail) for (const k of Object.keys(detail)) { const v = detail[k]; clean[k] = typeof v === 'string' ? v.slice(0, 80) : v; }
+    this.list.push({ at: Date.now(), scope, code, detail: detail ? clean : undefined });
+    if (this.list.length > this.max) this.list.splice(0, this.list.length - this.max);
+    const key = scope + ':' + code;
+    this.tally[key] = (this.tally[key] || 0) + 1;
+  }
+  entries(): readonly DiagnosticEntry[] { return this.list.slice(); }
+  counts(): Readonly<Record<string, number>> { return Object.assign({}, this.tally); }
+  clear(): void { this.list = []; this.tally = {}; }
+}
+
+// ---------------------------------------------------------------- parser incremental
+export interface ParserStats {
+  totalBytes: number; frames: number; crcErrors: number; badLength: number;
+  resyncs: number; droppedBytes: number; bufferOverflows: number; bufferLength: number;
+}
+
+// Reassembla fragmentos, separa pacotes concatenados e ressincroniza após lixo, SEM lista de bytes
+// iniciais presumida: um candidato só é aceito se LEN e CRC fecharem.
+export class FrameParser {
+  private buf: number[] = [];
+  private readonly maxFrameBytes: number;
+  private readonly maxBuffer: number;
+  private readonly now: () => number;
+  private readonly counters = { totalBytes: 0, frames: 0, crcErrors: 0, badLength: 0, resyncs: 0, droppedBytes: 0, bufferOverflows: 0 };
+
+  constructor(private readonly onFrame: (frame: Frame) => void, options: { maxFrameBytes?: number; now?: () => number } = {}) {
+    this.maxFrameBytes = options.maxFrameBytes ?? 512;
+    this.maxBuffer = this.maxFrameBytes * 4;
+    this.now = options.now ?? (() => Date.now());
+  }
+
+  feed(chunk: Bytes): void {
+    for (let i = 0; i < chunk.length; i++) this.buf.push(chunk[i] & 0xFF);
+    this.counters.totalBytes += chunk.length;
+    if (this.buf.length > this.maxBuffer) {
+      const drop = this.buf.length - this.maxBuffer;
+      this.buf.splice(0, drop);
+      this.counters.droppedBytes += drop; this.counters.bufferOverflows++;
     }
-    this.stats.totalBytes += chunk.length;
     this.process();
   }
 
-  private process() {
-    while (this.buffer.length >= 6) {
-      // Resync: procura o byte de sincronismo 0x01 (comando) ou 0x03/0x04/0x05/0x07 (respostas)
-      const lead = this.buffer[0];
-      if (lead !== 0x01 && lead !== 0x03 && lead !== 0x04 && lead !== 0x05 && lead !== 0x07 && lead !== 0x02 && lead !== 0x06) {
-        this.buffer.shift();
-        this.stats.resyncs++;
+  private drop(n: number, reason: 'crc' | 'length' | 'resync'): void {
+    this.buf.splice(0, n);
+    this.counters.droppedBytes += n; this.counters.resyncs++;
+    if (reason === 'crc') this.counters.crcErrors++;
+    else if (reason === 'length') this.counters.badLength++;
+  }
+
+  private findValidFrom(from: number): number {
+    for (let k = from; k + MIN_FRAME_BYTES <= this.buf.length; k++) {
+      const L = this.buf[k + 2] | (this.buf[k + 3] << 8);
+      if (L >= MIN_FRAME_BYTES && L <= this.maxFrameBytes && k + L <= this.buf.length && isValidFrame(this.buf, k, L)) return k;
+    }
+    return -1;
+  }
+
+  private process(): void {
+    while (this.buf.length >= MIN_FRAME_BYTES) {
+      const L = this.buf[2] | (this.buf[3] << 8);
+      if (L < MIN_FRAME_BYTES || L > this.maxFrameBytes) { this.drop(1, 'length'); continue; }
+      if (this.buf.length >= L) {
+        if (isValidFrame(this.buf, 0, L)) {
+          const raw = Uint8Array.from(this.buf.slice(0, L));
+          this.buf.splice(0, L);
+          this.counters.frames++;
+          this.onFrame(toFrame(raw, this.now()));
+        } else {
+          this.drop(1, 'crc');
+        }
         continue;
       }
-      const L = this.buffer[2] | (this.buffer[3] << 8); // comprimento TOTAL
-      if (L < 6 || L > this.maxFrameBytes) {
-        // Pacote impossivelmente pequeno ou grande: descarta 1 byte e ressincroniza.
-        this.buffer.shift();
-        this.stats.oversize++;
-        this.stats.resyncs++;
-        continue;
-      }
-      if (this.buffer.length < L) {
-        this.stats.truncated++;
-        return; // aguarda mais dados
-      }
-      const arr = new Uint8Array(this.buffer.slice(0, L));
-      if (!isValidFrame(arr)) {
-        this.buffer.shift();
-        this.stats.crcErrors++;
-        this.stats.resyncs++;
-        continue;
-      }
-      const cmd = arr[1];
-      const payload = arr.slice(4, L - 2);
-      this.onFrame({
-        cmd,
-        payload,
-        length: payload.length,
-        raw: arr,
-        receivedAt: Date.now()
-      });
-      this.buffer.splice(0, L);
-      this.stats.frames++;
+      // Candidato incompleto: se já existe um pacote válido adiante, o início era lixo.
+      const next = this.findValidFrom(1);
+      if (next > 0) { this.drop(next, 'resync'); continue; }
+      return; // aguarda mais bytes
     }
   }
 
-  reset(): void { this.buffer = []; }
-  getStats() { return { ...this.stats, bufferLength: this.buffer.length }; }
+  reset(): void { this.buf = []; }
+  getStats(): ParserStats { return Object.assign({ bufferLength: this.buf.length }, this.counters); }
 }
 
-// ---- Fila de comandos com confirmação ----
+// ---------------------------------------------------------------- fila de comandos (máquina de estados)
+export type QueueErrorCode = 'cancelled' | 'disconnected' | 'write_failed' | 'not_connected' | 'queue_full';
+export class QueueError extends Error {
+  readonly code: QueueErrorCode;
+  constructor(code: QueueErrorCode, message: string) { super(message); this.name = 'QueueError'; this.code = code; }
+}
+
+export type QueueState = 'idle' | 'writing' | 'awaiting_ack' | 'holding' | 'disconnected';
+export interface QueueEvent { type: 'sent' | 'acked' | 'timeout' | 'late_ack' | 'write_failed' | 'cancelled' | 'disconnected' | 'rejected'; cmd?: number; subcmd?: number; ms?: number; }
+export interface SendOptions { ackPredicate?: (frame: Frame) => boolean; timeoutMs?: number; }
+export interface QueueOptions {
+  defaultTimeoutMs?: number;   // orçamento total (escrita + ACK) por comando
+  postTimeoutGapMs?: number;   // pausa após timeout: ACK tardio do mesmo comando é descartado, não confirma o próximo
+  maxPending?: number;
+  onEvent?: (event: QueueEvent) => void;
+}
+export interface QueueStats { sent: number; acked: number; timeouts: number; lateAcks: number; writeFailures: number; cancelled: number; disconnects: number; }
+
+interface QueueItem {
+  payload: Uint8Array; timeoutMs: number; ack: (f: Frame) => boolean;
+  resolve: (f: Frame | null) => void; reject: (e: Error) => void;
+}
+interface ActiveCommand { item: QueueItem; phase: 'writing' | 'awaiting_ack'; early: Frame | null; timer: ReturnType<typeof setTimeout> | null; startedAt: number; }
+
+// Regras:
+//  • um único comando em voo; ordem FIFO;
+//  • o próximo comando é liberado SOMENTE por settle() (ACK, timeout, erro, cancelamento ou desconexão),
+//    nunca por flags auxiliares — por isso um ACK que chega antes de o write() resolver não trava a fila;
+//  • timeout individual, com pausa (hold) antes do próximo para descartar ACK tardio do mesmo comando;
+//  • ACK padrão = mesmo CMD/SUBCMD e payload ≤ 1 byte (dados fisiológicos nunca confirmam comandos);
+//  • send() resolve com o Frame do ACK, ou null em timeout; rejeita com QueueError em cancelamento,
+//    desconexão, falha de escrita, fila cheia ou envio sem conexão.
 export class CommandQueue {
-  private queue: QueueItem[] = [];
-  private busy = false;
-  private nextId = 1;
-  private current: QueueItem | null = null;
-  // O consumidor deve implementar o envio real (GATT write). Retorna promise
-  // que é resolvida quando o ACK chega ou null em timeout.
-  constructor(
-    private sender: (bytes: Uint8Array) => Promise<void> | void,
-    private defaultTimeoutMs = 8000
-  ) {}
+  private items: QueueItem[] = [];
+  private active: ActiveCommand | null = null;
+  private connected = true;
+  private holdTimer: ReturnType<typeof setTimeout> | null = null;
+  private holdKey: string | null = null;
+  private pumpScheduled = false;
+  private readonly defaultTimeoutMs: number;
+  private readonly postTimeoutGapMs: number;
+  private readonly maxPending: number;
+  private readonly onEvent?: (event: QueueEvent) => void;
+  private readonly counters: QueueStats = { sent: 0, acked: 0, timeouts: 0, lateAcks: 0, writeFailures: 0, cancelled: 0, disconnects: 0 };
 
-  private enqueue(item: Omit<QueueItem, 'id' | 'sentAt' | 'timer' | 'resolve' | 'reject'>): Promise<Frame | null> {
+  constructor(private readonly sender: (bytes: Uint8Array) => Promise<void> | void, options: QueueOptions = {}) {
+    this.defaultTimeoutMs = options.defaultTimeoutMs ?? 8000;
+    this.postTimeoutGapMs = options.postTimeoutGapMs ?? 1500;
+    this.maxPending = options.maxPending ?? 16;
+    this.onEvent = options.onEvent;
+  }
+
+  private emit(event: QueueEvent): void {
+    if (!this.onEvent) return;
+    try { this.onEvent(event); } catch { /* observador não pode derrubar a fila */ }
+  }
+
+  private static key(cmd: number, subcmd: number): string { return cmd + ':' + subcmd; }
+
+  send(payload: Bytes, options: SendOptions = {}): Promise<Frame | null> {
+    if (!this.connected) { this.emit({ type: 'rejected' }); return Promise.reject(new QueueError('not_connected', 'Pulseira desconectada.')); }
+    if (this.items.length >= this.maxPending) { this.emit({ type: 'rejected' }); return Promise.reject(new QueueError('queue_full', 'Fila de comandos cheia.')); }
+    const bytes = Uint8Array.from(Array.prototype.slice.call(payload) as number[]);
+    const cmd = bytes[0], subcmd = bytes[1];
     return new Promise<Frame | null>((resolve, reject) => {
-      const it: QueueItem = {
-        id: this.nextId++,
-        sentAt: null,
-        resolve,
-        reject,
-        payload: item.payload,
-        ackPredicate: item.ackPredicate,
-        timeoutMs: item.timeoutMs
-      };
-      this.queue.push(it);
-      void this.tick();
+      this.items.push({
+        payload: bytes,
+        timeoutMs: options.timeoutMs ?? this.defaultTimeoutMs,
+        ack: options.ackPredicate ?? ((f: Frame) => f.cmd === cmd && f.subcmd === subcmd && f.length <= 1),
+        resolve, reject
+      });
+      this.schedulePump();
     });
   }
 
-  send(payload: Uint8Array, opts?: { ackPredicate?: (frame: Frame) => boolean; timeoutMs?: number }): Promise<Frame | null> {
-    return this.enqueue({
-      payload: Uint8Array.from(payload),
-      ackPredicate: opts?.ackPredicate,
-      timeoutMs: opts?.timeoutMs ?? this.defaultTimeoutMs
-    });
+  private schedulePump(): void {
+    if (this.pumpScheduled) return;
+    this.pumpScheduled = true;
+    Promise.resolve().then(() => { this.pumpScheduled = false; this.pump(); });
   }
 
-  async handleIncoming(frame: Frame): Promise<boolean> {
-    if (!this.current) return false;
-    const expectedCmd = this.current.payload[1];
-    const pred = this.current.ackPredicate ?? defaultAckFor(expectedCmd);
+  private pump(): void {
+    if (this.active || !this.connected || this.holdTimer !== null) return;
+    const item = this.items.shift();
+    if (!item) return;
+    const act: ActiveCommand = { item, phase: 'writing', early: null, timer: null, startedAt: Date.now() };
+    this.active = act;
+    act.timer = setTimeout(() => this.onTimeout(act), item.timeoutMs);
+    this.counters.sent++;
+    this.emit({ type: 'sent', cmd: item.payload[0], subcmd: item.payload[1] });
+    let written: Promise<void>;
+    try { written = Promise.resolve(this.sender(Uint8Array.from(item.payload))); } catch (error) { written = Promise.reject(error); }
+    written.then(
+      () => {
+        if (this.active !== act) return;                       // já encerrado (timeout/cancelamento/desconexão)
+        if (act.early) { this.settle(act, { frame: act.early }); return; }
+        act.phase = 'awaiting_ack';
+      },
+      (error: unknown) => {
+        if (this.active !== act) return;
+        this.counters.writeFailures++;
+        this.emit({ type: 'write_failed', cmd: item.payload[0], subcmd: item.payload[1] });
+        this.settle(act, { error: new QueueError('write_failed', error instanceof Error ? error.message : 'Falha ao escrever na pulseira.') });
+      }
+    );
+  }
+
+  private settle(act: ActiveCommand, outcome: { frame?: Frame; error?: QueueError; timeout?: boolean }): void {
+    if (this.active !== act) return;
+    if (act.timer !== null) clearTimeout(act.timer);
+    this.active = null;
+    const { item } = act;
+    if (outcome.error) item.reject(outcome.error);
+    else if (outcome.timeout) item.resolve(null);
+    else { this.counters.acked++; this.emit({ type: 'acked', cmd: item.payload[0], subcmd: item.payload[1], ms: Date.now() - act.startedAt }); item.resolve(outcome.frame ?? null); }
+    this.schedulePump();
+  }
+
+  private onTimeout(act: ActiveCommand): void {
+    if (this.active !== act) return;
+    this.counters.timeouts++;
+    this.emit({ type: 'timeout', cmd: act.item.payload[0], subcmd: act.item.payload[1], ms: Date.now() - act.startedAt });
+    this.settle(act, { timeout: true });
+    if (this.postTimeoutGapMs > 0) {
+      this.holdKey = CommandQueue.key(act.item.payload[0], act.item.payload[1]);
+      this.holdTimer = setTimeout(() => { this.holdTimer = null; this.holdKey = null; this.schedulePump(); }, this.postTimeoutGapMs);
+    }
+  }
+
+  // Entrega à fila um pacote recebido. true = confirmou o comando em voo.
+  handleIncoming(frame: Frame): boolean {
+    if (this.holdKey !== null && CommandQueue.key(frame.cmd, frame.subcmd) === this.holdKey) {
+      this.counters.lateAcks++; this.emit({ type: 'late_ack', cmd: frame.cmd, subcmd: frame.subcmd });
+      return false;
+    }
+    const act = this.active;
+    if (!act) return false;
     let matches = false;
-    try { matches = Boolean(pred(frame)); } catch (_) { matches = false; }
+    try { matches = Boolean(act.item.ack(frame)); } catch { matches = false; }
     if (!matches) return false;
-    if (this.current.timer) clearTimeout(this.current.timer);
-    const done = this.current;
-    this.current = null;
-    done.resolve(frame);
-    queueMicrotask(() => void this.tick());
+    if (act.phase === 'writing') { if (!act.early) act.early = frame; return true; }
+    this.settle(act, { frame });
     return true;
   }
 
-  cancelAll(reason = 'Cancelled'): void {
-    const err = new Error(reason);
-    for (const q of this.queue) q.reject(err);
-    this.queue = [];
-    if (this.current) {
-      if (this.current.timer) clearTimeout(this.current.timer);
-      this.current.reject(err);
-      this.current = null;
-    }
+  private clearHold(): void {
+    if (this.holdTimer !== null) clearTimeout(this.holdTimer);
+    this.holdTimer = null; this.holdKey = null;
   }
 
-  private async tick() {
-    if (this.busy || this.current) return;
-    const next = this.queue.shift();
-    if (!next) return;
-    this.busy = true;
-    this.current = next;
-    next.sentAt = Date.now();
-    next.timer = setTimeout(() => {
-      const item = this.current;
-      this.current = null;
-      if (item) item.resolve(null);
-      this.busy = false;
-      void this.tick();
-    }, next.timeoutMs);
-    try {
-      await this.sender(next.payload);
-    } catch (e) {
-      if (this.current === next) {
-        if (next.timer) clearTimeout(next.timer);
-        this.current = null;
-      }
-      next.reject(e instanceof Error ? e : new Error(String(e)));
-    } finally {
-      this.busy = false;
-    }
-    // Se o ACK ainda não chegou, deixamos o timer seguir; não dispara o próximo.
-    if (!this.current && !next.timer) void this.tick();
+  private rejectAll(code: QueueErrorCode, message: string): void {
+    const error = new QueueError(code, message);
+    const waiting = this.items; this.items = [];
+    for (const it of waiting) it.reject(error);
+    if (this.active) this.settle(this.active, { error });
+    this.clearHold();
   }
 
-  pending(): number { return this.queue.length + (this.current ? 1 : 0); }
-}
-
-// Wraps a single-predicate ACK: por padrão, o ACK do comando é um frame cujo
-// comando bate e cujo payload tem 0 ou 1 byte (confirmação simples, sem dados).
-// Ex.: MEASUREMENT_ACK tem 1 byte de payload (0x00) e é reconhecido como ACK.
-function defaultAckFor(cmd: number): (frame: Frame) => boolean {
-  return (frame) => frame.cmd === cmd && frame.length <= 1;
-}
-
-// ---- Connection state machine ----
-export class ConnectionStateMachine {
-  private state: ConnectionState = 'idle';
-  private listeners: Array<(s: ConnectionState, meta?: Record<string, unknown>) => void> = [];
-  constructor(initial: ConnectionState = 'idle') { this.state = initial; }
-  get(): ConnectionState { return this.state; }
-  on(cb: (s: ConnectionState, meta?: Record<string, unknown>) => void): () => void {
-    this.listeners.push(cb);
-    return () => { this.listeners = this.listeners.filter((l) => l !== cb); };
+  cancelAll(reason = 'Operação cancelada.'): void {
+    const had = this.items.length + (this.active ? 1 : 0);
+    if (had) { this.counters.cancelled += had; this.emit({ type: 'cancelled' }); }
+    this.rejectAll('cancelled', reason);
   }
-  set(next: ConnectionState, meta?: Record<string, unknown>) {
-    if (next === this.state) return;
-    this.state = next;
-    this.listeners.slice().forEach((l) => l(next, meta));
+
+  onDisconnect(reason = 'Pulseira desconectada.'): void {
+    this.connected = false; this.counters.disconnects++;
+    this.emit({ type: 'disconnected' });
+    this.rejectAll('disconnected', reason);
   }
-  reset() { this.set('idle'); }
+
+  onConnect(): void { this.connected = true; this.schedulePump(); }
+
+  pending(): number { return this.items.length + (this.active ? 1 : 0); }
+  getState(): QueueState {
+    if (!this.connected) return 'disconnected';
+    if (this.active) return this.active.phase;
+    return this.holdTimer !== null ? 'holding' : 'idle';
+  }
+  getStats(): Readonly<QueueStats> { return Object.assign({}, this.counters); }
 }

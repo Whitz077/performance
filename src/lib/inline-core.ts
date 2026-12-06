@@ -8,6 +8,7 @@ import {
 } from './validation.js';
 import * as Sleep from './sleep.js';
 import * as Recovery from './recovery.js';
+import * as Protocol from './ble/protocol.js';
 
 const sleepApi = Object.freeze({
   VERSION: Sleep.SLEEP_VERSION,
@@ -45,10 +46,16 @@ const recoveryApi = Object.freeze({
   selfTest: Recovery.selfTest,
 });
 
+// Protocolo BLE oficial (parser, CRC, fila de comandos, comandos confirmados) consumido pelo módulo
+// LoopBLE de index.html. Não há outra implementação de CRC/framing/ACK em produção.
+const bleApi = Object.freeze({ ...Protocol });
+
 const root = (typeof window !== 'undefined' ? window : globalThis) as unknown as {
   PerformanceSleep?: typeof sleepApi;
   PerformanceRecovery?: typeof recoveryApi;
+  LoopBLEProtocol?: typeof bleApi;
 };
 
 root.PerformanceSleep = sleepApi;
 root.PerformanceRecovery = recoveryApi;
+root.LoopBLEProtocol = bleApi;

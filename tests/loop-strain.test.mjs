@@ -164,3 +164,61 @@ test('Interface: o anel do painel, a página de detalhes e os parâmetros estão
     assert.ok(pagina.includes(texto), 'a página deve apresentar: ' + texto);
   }
 });
+
+test('Qualidade dos parâmetros: FCR medida + FC máxima e K do usuário → NÃO provisório', () => {
+  const { S } = carregar();
+  S.setParams({ fcMaxima: 195, K: 150 });
+  const r = S.computeDay(DIA, { now: FIM_DO_DIA, sources: fontes({ saude: medicoes(600, 60, 150) }) });
+  assert.equal(r.parametros.fcRepousoFonte, 'metrica');
+  const q = r.qualidade;
+  assert.equal(q.fcRepouso, 'medida');
+  assert.equal(q.fcMaxima, 'individual');
+  assert.equal(q.escalaK, 'definida_pelo_usuario');
+  assert.equal(q.provisorio, false);
+  assert.equal(q.motivosProvisorio.length, 0);
+});
+
+test('Qualidade dos parâmetros: FC máxima padrão (197) e K de referência são identificados como provisórios', () => {
+  const { S } = carregar();
+  const r = S.computeDay(DIA, { now: FIM_DO_DIA, sources: fontes({ saude: medicoes(600, 60, 150) }) });
+  assert.equal(r.qualidade.fcMaxima, 'padrao_provisorio');
+  assert.equal(r.qualidade.escalaK, 'referencia_nao_calibrada');
+  assert.equal(r.qualidade.provisorio, true);
+  assert.ok(r.qualidade.motivosProvisorio.some((m) => /FC máxima padrão de 197 bpm/.test(m)));
+  assert.ok(r.qualidade.motivosProvisorio.some((m) => /não calibrada/.test(m)));
+});
+
+test('FCR ESTIMADA (percentil das leituras) é sinalizada como estimada e provisória, nunca como medida', () => {
+  const { S } = carregar();
+  S.setParams({ fcMaxima: 195, K: 150 });
+  const leituras = medicoes(0, 180, 70).concat(medicoes(600, 60, 150));
+  const r = S.computeDay(DIA, { now: FIM_DO_DIA, sources: fontes({ metricas: [], saude: leituras }) });
+  assert.equal(r.parametros.fcRepousoFonte, 'estimada');
+  assert.equal(r.qualidade.fcRepouso, 'estimada');
+  assert.equal(r.qualidade.provisorio, true);
+  assert.ok(r.qualidade.motivosProvisorio.some((m) => /ESTIMADA/.test(m)));
+});
+
+test('FCR da noite anterior é marcada como tal (medida, mas de outro dia)', () => {
+  const { S } = carregar();
+  S.setParams({ fcMaxima: 195, K: 150 });
+  const r = S.computeDay(DIA, { now: FIM_DO_DIA, sources: fontes({ metricas: [], noites: [{ fim: T0 - 3600000, fcRepouso: 52 }], saude: medicoes(600, 60, 150) }) });
+  assert.equal(r.qualidade.fcRepouso, 'medida_noite_anterior');
+  assert.equal(r.qualidade.provisorio, true);
+});
+
+test('Sem FCR utilizável a pontuação fica indisponível (null), não é calculada com valor inventado', () => {
+  const { S } = carregar();
+  const r = S.computeDay(DIA, { now: FIM_DO_DIA, sources: fontes({ metricas: [], saude: medicoes(600, 10, 120) }) });
+  assert.equal(r.qualidade.fcRepouso, 'ausente');
+  assert.equal(r.pontuacao, null);
+  assert.match(r.motivo, /FC de repouso indisponível/);
+});
+
+test('Interface do Esforço exibe "provisório" e a qualidade dos parâmetros a partir de rec.qualidade', () => {
+  assert.match(html, /\(provisório\)/);
+  assert.match(html, /linhaParametros\(lista, 'Qualidade dos parâmetros'/);
+  assert.match(html, /ESTIMADA \(percentil 5 das leituras do dia; não é medição\)/);
+  assert.match(html, /'Edwards adaptado \(zonas por reserva\) '/, 'rótulo não pode chamar de Edwards clássico um cálculo por reserva de FC');
+  assert.doesNotMatch(html, /'Edwards ' \+ S\.formatar/);
+});

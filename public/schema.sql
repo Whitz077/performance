@@ -189,3 +189,23 @@ end;
 $loop_realtime$;
 
 notify pgrst, 'reload schema';
+-- ========================================================================
+-- Endurecimento (auditoria técnica) — NÃO destrutivo e seguro para reexecução.
+--  1) Defesa em profundidade: o papel anon não precisa de nenhum privilégio nas tabelas principais
+--     (o app em modo nuvem exige login; RLS já negaria, mas o privilégio também é removido).
+--  2) Direito de exclusão: a conta pode apagar as PRÓPRIAS leituras/blocos do histórico da pulseira.
+-- Reversão (se necessário): grant select, insert, update on table public.profiles, public.metrics to anon;
+--   drop policy "loop health delete own" on public.loop_health_records;
+--   drop policy "loop sleep delete own" on public.loop_sleep_blocks;
+-- ========================================================================
+revoke all on table public.profiles, public.metrics from anon;
+
+grant delete on table public.loop_health_records, public.loop_sleep_blocks to authenticated;
+drop policy if exists "loop health delete own" on public.loop_health_records;
+create policy "loop health delete own" on public.loop_health_records
+  for delete to authenticated using ((select auth.uid()) = user_id);
+drop policy if exists "loop sleep delete own" on public.loop_sleep_blocks;
+create policy "loop sleep delete own" on public.loop_sleep_blocks
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+notify pgrst, 'reload schema';

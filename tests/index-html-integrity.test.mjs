@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { compileInlineCore } from '../scripts/sync-core-inline.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
@@ -128,4 +130,65 @@ test('index.html: window.PerfData inicializa sem erro e emite evento auth quando
   assert.equal(authEvents.length, 1);
   assert.equal(authEvents[0].user, null);
   assert.equal(authEvents[0].mode, 'cloud');
+});
+
+test('núcleo inline: geração determinística e sincronizada com src/lib (o bundle publicado = compilação das fontes)', async () => {
+  const a = await compileInlineCore();
+  const b = await compileInlineCore();
+  assert.equal(a, b, 'a compilação não é determinística');
+  const embedded = html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/)[1];
+  const normalizado = embedded.split('\n').map((l) => l.replace(/^ {4}/, '')).join('\n').trim();
+  assert.equal(normalizado, a.trim(), 'index.html desatualizado: execute node scripts/sync-core-inline.mjs');
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['scripts/sync-core-inline.mjs', '--check'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'pipe' }));
+});
+
+test('fonte única da verdade: nenhuma implementação paralela de Sono, Recuperação, CRC, framing ou ACK fora do bundle gerado', () => {
+  const fora = html.replace(/<script id="performance-core-module">[\s\S]*?<\/script>/, '');
+  assert.doesNotMatch(fora, /window\.PerformanceSleep\s*=/);
+  assert.doesNotMatch(fora, /window\.PerformanceRecovery\s*=/);
+  assert.doesNotMatch(fora, /function crc16\s*\(/, 'CRC duplicado fora do protocolo oficial');
+  assert.doesNotMatch(fora, /function isValidFrame\s*\(/, 'validação de frame duplicada');
+  assert.doesNotMatch(fora, /\?\s*0x1021\s*:\s*0|\^\s*0x1021/, 'implementação de CRC (polinômio 0x1021) fora do protocolo oficial');
+  assert.doesNotMatch(fora, /measurementAckWaiter|beginMeasurementAckWait/, 'waiter de ACK paralelo à fila oficial');
+  assert.match(fora, /var Protocol = window\.LoopBLEProtocol;/);
+  assert.match(fora, /var crc16 = Protocol\.crc16;/);
+  assert.match(fora, /new Protocol\.CommandQueue\(/);
+  // Dentro do bundle há exatamente uma definição de cada.
+  const core = html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/)[1];
+  assert.equal((core.match(/function crc16\s*\(/g) || []).length, 1);
+  assert.equal((core.match(/function isValidFrame\s*\(/g) || []).length, 1);
+  assert.equal((core.match(/\bFrameParser\s*=\s*class\b|class FrameParser\b/g) || []).length, 1);
+  assert.equal((core.match(/\bCommandQueue\s*=\s*class\b|class CommandQueue\b/g) || []).length, 1);
+});
+
+test('identificação BLE em produção coincide com a do protocolo oficial (serviço e características)', () => {
+  const win = {};
+  vm.runInContext(html.match(/<script id="performance-core-module">([\s\S]*?)<\/script>/)[1], vm.createContext({ window: win, console, setTimeout, clearTimeout }));
+  const ids = win.LoopBLEProtocol.BLE_IDS;
+  assert.equal(ids.service, 'be940000-7333-be46-b7ae-689e71722bd5');
+  assert.equal(ids.commandCharacteristic, 'be940001-7333-be46-b7ae-689e71722bd5');
+  assert.equal(ids.dataCharacteristic, 'be940003-7333-be46-b7ae-689e71722bd5');
+  for (const uuid of [ids.service, ids.commandCharacteristic, ids.dataCharacteristic]) assert.ok(html.includes(uuid), 'UUID ausente em index.html: ' + uuid);
+});
+
+test('Pausar/Continuar: comando BLE NÃO confirmado → botões permanecem desativados, sem handler e com aviso visível', () => {
+  assert.match(html, /<button id="btn-sport-pause" type="button" disabled /);
+  assert.match(html, /<button id="btn-sport-resume" type="button" disabled /);
+  assert.match(html, /Pausar e continuar estão desativados por falta de validação física\./);
+  const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]).join('\n');
+  assert.doesNotMatch(scripts, /btn-sport-pause|btn-sport-resume/, 'um handler foi ligado a um comando BLE não confirmado');
+});
+
+test('ordem de carga: o núcleo (Sono, Recuperação, protocolo BLE) é definido ANTES de qualquer script que o consuma', () => {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].map((m) => ({ attrs: m[1], body: m[2] }));
+  const core = scripts.findIndex((s) => /id="performance-core-module"/.test(s.attrs));
+  assert.ok(core >= 0);
+  const consumers = scripts.map((s, i) => ({ i, uses: /window\.LoopBLEProtocol|PerformanceSleep\.|PerformanceRecovery\./.test(s.body) && i !== core })).filter((x) => x.uses);
+  assert.ok(consumers.length >= 3, 'consumidores esperados: PerfData, bootstrap, BLE');
+  for (const c of consumers) assert.ok(core < c.i, 'script #' + c.i + ' consome o núcleo antes de ele ser definido');
+  const supabase = scripts.findIndex((s) => /supabase-js/.test(s.attrs));
+  const perf = scripts.findIndex((s) => s.body.includes('window.PerfData = (function'));
+  assert.ok(supabase >= 0 && supabase < perf, 'supabase-js deve carregar antes de PerfData');
+  const boot = scripts.findIndex((s) => s.body.includes('BOOTSTRAP DA APLICAÇÃO'));
+  assert.ok(perf >= 0 && perf < boot, 'PerfData deve existir antes do bootstrap (que chama PerfData.init)');
 });
