@@ -1872,749 +1872,1495 @@
 
   </div>
 
-  <script>
+  <script id="loop-integrity-module">
+/* ============================================================================
+   Loop · Camada central de integridade de dados
+   Versão: loop-integrity@1
+   Fonte modular (src/modules/integrity.js). O conteúdo é injetado no
+   index.html por scripts/sync-inline-modules.mjs (script id="loop-integrity-module").
+
+   Regras gerais:
+   - "ausente" nunca é convertido em zero;
+   - medição, recebimento, sincronização e processamento são horários distintos;
+   - valores fora de faixa são rejeitados com motivo explícito;
+   - valores plausíveis, porém atípicos, são marcados como "suspeitos" e não
+     viram referência silenciosamente;
+   - nenhuma função daqui grava ou inventa dados.
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  var VERSION = 'loop-integrity@1';
+  var DAY_MS = 86400000;
+  var SCHEMA_VERSION = 2;
+  var TIME_MIN = Date.UTC(2000, 0, 1);
+  var TIME_MAX = Date.UTC(2100, 0, 1);
+
+  // Limites fisiológicos usados apenas para validação de dados.
+  // Eles NÃO são metas, nem faixas de normalidade clínica.
+  var LIMITS = Object.freeze({
+    hrv: Object.freeze({ min: 1, max: 500, suspectMax: 300 }),
+    rhr: Object.freeze({ min: 20, max: 250, suspectMin: 30, suspectMax: 120 }),
+    fc: Object.freeze({ min: 30, max: 250 }),
+    spo2: Object.freeze({ min: 50, max: 100 }),
+    temperatura: Object.freeze({ min: 30, max: 45 }),
+    estresse: Object.freeze({ min: 0, max: 100 }),
+    sleepHours: Object.freeze({ min: 0, max: 16 }),
+    deepSleep: Object.freeze({ min: 0, max: 16 }),
+    awakenings: Object.freeze({ min: 0, max: 100, integer: true }),
+    score: Object.freeze({ min: 0, max: 100, integer: true }),
+    coverage: Object.freeze({ min: 0, max: 1 })
+  });
+
+  function number(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string' || !value.trim()) return null;
+    var text = value.trim().replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    var result = Number(text);
+    return Number.isFinite(result) ? result : null;
+  }
+
+  function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+  function round(value, digits) {
+    var factor = Math.pow(10, digits === undefined ? 2 : digits);
+    return Math.round(value * factor) / factor;
+  }
+
+  /* Classifica um número segundo regras explícitas.
+     status: missing | invalid | suspect | valid. */
+  function classify(value, rules) {
+    var n = number(value);
+    var cfg = rules || {};
+    if (value === null || value === undefined || value === '') {
+      return { value: null, status: 'missing', reason: 'valor ausente' };
+    }
+    if (n === null) return { value: null, status: 'invalid', reason: 'valor não numérico' };
+    if (cfg.integer && !Number.isInteger(n)) return { value: n, status: 'invalid', reason: 'valor fracionário não permitido' };
+    if (cfg.min !== undefined && n < cfg.min) return { value: n, status: 'invalid', reason: 'abaixo do mínimo ' + cfg.min };
+    if (cfg.max !== undefined && n > cfg.max) return { value: n, status: 'invalid', reason: 'acima do máximo ' + cfg.max };
+    if (cfg.suspectMin !== undefined && n < cfg.suspectMin) return { value: n, status: 'suspect', reason: 'abaixo da faixa plausível' };
+    if (cfg.suspectMax !== undefined && n > cfg.suspectMax) return { value: n, status: 'suspect', reason: 'acima da faixa plausível' };
+    return { value: n, status: 'valid', reason: '' };
+  }
+
+  function validateHrv(value) {
+    var result = classify(value, LIMITS.hrv);
+    if (result.status === 'missing') result.reason = 'VFC ausente';
+    else if (result.status === 'invalid' && result.value === 0) result.reason = 'VFC igual a zero não é uma leitura válida';
+    return result;
+  }
+  function validateRhr(value) {
+    var result = classify(value, LIMITS.rhr);
+    if (result.status === 'missing') result.reason = 'FCR ausente';
+    return result;
+  }
+  function validateFc(value) { return classify(value, LIMITS.fc); }
+  function validateSpo2(value) { return classify(value, LIMITS.spo2); }
+  function validHrv(value) { return validateHrv(value).status === 'valid'; }
+  function validRhr(value) { return validateRhr(value).status === 'valid'; }
+
+  /* Timestamps aceitam Date, epoch ms e ISO. Rejeitam datas impossíveis.
+     O resultado distingue horário da medição dos demais carimbos. */
+  function timestamp(value) {
+    var ms = null;
+    if (value instanceof Date) ms = value.getTime();
+    else if (typeof value === 'number') ms = value;
+    else if (typeof value === 'string' && value.trim()) ms = new Date(value).getTime();
+    if (!Number.isFinite(ms)) return { status: 'invalid', ms: null, reason: 'data inválida' };
+    if (ms < TIME_MIN || ms > TIME_MAX) return { status: 'invalid', ms: ms, reason: 'data fora da faixa aceita' };
+    return { status: 'valid', ms: ms, reason: '' };
+  }
+
+  function pad(value) { return String(value).padStart(2, '0'); }
+
+  /* Dia civil no fuso local do dispositivo. Opcionalmente recebe o deslocamento
+     em minutos (o mesmo de Date#getTimezoneOffset) para reprocessar registros
+     com o fuso em que foram medidos. */
+  function dayKey(value, timezoneOffsetMinutes) {
+    var ms = value instanceof Date ? value.getTime() : (typeof value === 'number' ? value : new Date(value).getTime());
+    if (!Number.isFinite(ms)) return null;
+    var offset = number(timezoneOffsetMinutes);
+    var date = offset === null ? new Date(ms) : new Date(ms - offset * 60000);
+    if (Number.isNaN(date.getTime())) return null;
+    if (offset === null) return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+    return date.getUTCFullYear() + '-' + pad(date.getUTCMonth() + 1) + '-' + pad(date.getUTCDate());
+  }
+
+  function dayBounds(dia) {
+    var parts = String(dia || '').split('-');
+    var year = Number(parts[0]), month = Number(parts[1]), day = Number(parts[2]);
+    if (!(year >= 2000 && year <= 2100) || !(month >= 1 && month <= 12) || !(day >= 1 && day <= 31)) return null;
+    var start = new Date(year, month - 1, day).getTime();
+    var end = new Date(year, month - 1, day + 1).getTime();
+    if (!Number.isFinite(start) || !(end > start)) return null;
+    return { start: start, end: end };
+  }
+
+  function provenance(values) {
+    var v = values || {};
+    return {
+      source: v.source || 'unknown',
+      method: v.method || 'unknown',
+      measuredAt: v.measuredAt === undefined ? null : v.measuredAt,
+      receivedAt: v.receivedAt === undefined ? null : v.receivedAt,
+      syncedAt: v.syncedAt === undefined ? null : v.syncedAt,
+      processedAt: v.processedAt === undefined ? null : v.processedAt,
+      estimated: Boolean(v.estimated),
+      device: v.device || null
+    };
+  }
+
+  /* Validade de um snapshot exibido. Não recalcula nada: apenas informa se o
+     número salvo pode ser mostrado como atual. */
+  function snapshotState(stored, computed, storedVersion, currentVersion) {
+    if (stored === null || stored === undefined) return { state: 'missing', usable: false, reason: 'sem pontuação salva' };
+    var score = number(stored);
+    if (score === null || score < 0 || score > 100) return { state: 'invalid', usable: false, reason: 'pontuação salva inválida' };
+    if (!storedVersion || !currentVersion || storedVersion !== currentVersion) {
+      return { state: 'version_mismatch', usable: false, reason: 'pontuação salva por outra versão da fórmula' };
+    }
+    if (number(computed) === null) return { state: 'unavailable', usable: false, reason: 'fórmula atual não pode recalcular com os dados disponíveis' };
+    if (round(score, 0) !== round(number(computed), 0)) {
+      return { state: 'mismatch', usable: false, reason: 'pontuação salva difere do recálculo atual' };
+    }
+    return { state: 'current', usable: true, reason: '' };
+  }
+
+  function coverageState(value, minimum) {
+    var n = number(value);
+    var min = number(minimum);
+    if (n === null) return { value: null, state: 'unknown', sufficient: null, reason: 'cobertura não informada' };
+    if (n < 0 || n > 1) return { value: n, state: 'invalid', sufficient: false, reason: 'cobertura fora de 0–100%' };
+    var sufficient = n >= (min === null ? 0.5 : min);
+    return { value: n, state: sufficient ? 'sufficient' : 'insufficient', sufficient: sufficient, reason: sufficient ? '' : 'cobertura abaixo do mínimo' };
+  }
+
+  /* Validação de uma linha de métricas antes de salvar/sincronizar/calcular. */
+  function validateMetric(row, options) {
+    var source = row || {};
+    var opts = options || {};
+    var issues = [];
+    var normal = {};
+    var saved = validateHrv(source.hrv_ms);
+    normal.hrv_ms = saved.status === 'valid' ? saved.value : null;
+    if (saved.status === 'invalid') issues.push({ field: 'hrv_ms', severity: 'error', code: 'hrv_invalid', message: saved.reason });
+    if (saved.status === 'suspect') issues.push({ field: 'hrv_ms', severity: 'warning', code: 'hrv_suspect', message: saved.reason });
+
+    var rhr = validateRhr(source.rhr_bpm);
+    normal.rhr_bpm = rhr.status === 'valid' ? rhr.value : null;
+    if (rhr.status === 'invalid') issues.push({ field: 'rhr_bpm', severity: 'error', code: 'rhr_invalid', message: rhr.reason });
+    if (rhr.status === 'suspect') issues.push({ field: 'rhr_bpm', severity: 'warning', code: 'rhr_suspect', message: rhr.reason });
+
+    normal.score = null;
+    var score = classify(source['sleep_%'], LIMITS.score);
+    if (score.status === 'valid') normal.score = score.value;
+    else if (score.status === 'invalid') issues.push({ field: 'sleep_%', severity: 'error', code: 'score_invalid', message: score.reason });
+
+    ['sleep_hours', 'deep_sleep'].forEach(function (field) {
+      var value = number(source[field]);
+      normal[field] = value === null || value < 0 || value > 24 ? null : value;
+      if (value !== null && (value < 0 || value > 24)) issues.push({ field: field, severity: 'error', code: 'sleep_field_invalid', message: field + ' fora de 0–24 h' });
+    });
+    var awake = classify(source.awakenings, LIMITS.awakenings);
+    normal.awakenings = awake.status === 'valid' ? awake.value : null;
+    if (awake.status === 'invalid') issues.push({ field: 'awakenings', severity: 'error', code: 'awakenings_invalid', message: awake.reason });
+
+    var sleepHr = validateFc(source.sleep_hr_bpm);
+    normal.sleep_hr_bpm = sleepHr.status === 'valid' ? sleepHr.value : null;
+    if (sleepHr.status === 'invalid') issues.push({ field: 'sleep_hr_bpm', severity: 'error', code: 'sleep_hr_invalid', message: sleepHr.reason });
+
+    var spo2 = validateSpo2(source.spo2_avg);
+    normal.spo2_avg = spo2.status === 'valid' ? spo2.value : null;
+    if (spo2.status === 'invalid') issues.push({ field: 'spo2_avg', severity: 'error', code: 'spo2_invalid', message: spo2.reason });
+
+    if (normal.deep_sleep !== null && normal.sleep_hours !== null && normal.deep_sleep > normal.sleep_hours) {
+      issues.push({ field: 'deep_sleep', severity: 'error', code: 'deep_over_total', message: 'sono profundo maior que o total' });
+      normal.deep_sleep = null;
+    }
+
+    var recorded = timestamp(source.recorded_at || source.date || source.recorded_on);
+    var createdAt = timestamp(source.created_at || source.synced_at);
+    var receivedAt = timestamp(source.received_at);
+    normal.provenance = provenance({
+      source: opts.source || source.source || 'manual',
+      method: opts.method || source.method || 'unknown',
+      measuredAt: recorded.status === 'valid' ? recorded.ms : null,
+      receivedAt: receivedAt.status === 'valid' ? receivedAt.ms : null,
+      syncedAt: createdAt.status === 'valid' ? createdAt.ms : null,
+      processedAt: Date.now(),
+      estimated: Boolean(source.estimated || source.fromBle === false && opts.estimated),
+      device: source.device || null
+    });
+
+    var quality = issues.some(function (i) { return i.severity === 'error'; }) ? 'invalid'
+      : issues.some(function (i) { return i.severity === 'warning'; }) ? 'suspect'
+      : Object.keys(normal).some(function (key) { return normal[key] !== null && key !== 'provenance'; }) ? 'valid' : 'empty';
+
+    return {
+      ok: quality !== 'invalid',
+      quality: quality,
+      data: normal,
+      issues: issues,
+      recordedAt: recorded.status === 'valid' ? recorded.ms : null,
+      day: recorded.status === 'valid' ? dayKey(recorded.ms, opts.timezoneOffsetMinutes) : null
+    };
+  }
+
+  /* Validação de sono com janela, estágios e coerência. Não altera a
+     interpretação dos códigos de estágio da pulseira. */
+  function validateSleep(row) {
+    var base = validateMetric(row);
+    var issues = base.issues.slice();
+    var start = timestamp(row && row.sleep_start);
+    var end = timestamp(row && row.sleep_end);
+    var duration = null;
+    if (start.status === 'valid' && end.status === 'valid') {
+      duration = (end.ms - start.ms) / 3600000;
+      if (duration <= 0) { duration += 24; } // atravessa a meia-noite
+      if (duration < 0 || duration > 24) issues.push({ field: 'sleep_end', severity: 'error', code: 'sleep_window_invalid', message: 'janela de sono inválida' });
+      var declared = number(row && row.sleep_hours);
+      if (declared !== null && duration > 0 && Math.abs(duration - declared) > 1.5) {
+        issues.push({ field: 'sleep_hours', severity: 'warning', code: 'sleep_duration_mismatch', message: 'duração difere da janela em mais de 1,5 h' });
+      }
+    }
+    var coverage = coverageState(row && row.sleep_coverage, 0.5);
+    if (coverage.state === 'invalid') issues.push({ field: 'sleep_coverage', severity: 'error', code: 'coverage_invalid', message: coverage.reason });
+    var estimated = Boolean(row && (row.sleep_estimated === true || row.estimated === true));
+    var deep = number(row && row.deep_sleep);
+    var total = number(row && row.sleep_hours);
+    if (deep !== null && total !== null && total > 0 && deep / total > 0.6) {
+      issues.push({ field: 'deep_sleep', severity: 'warning', code: 'deep_ratio_suspect', message: 'proporção de sono profundo atípica' });
+    }
+    var hasError = issues.some(function (i) { return i.severity === 'error'; });
+    return {
+      ok: !hasError,
+      quality: hasError ? 'invalid' : estimated ? 'estimated' : coverage.state === 'insufficient' ? 'incomplete' : issues.length ? 'suspect' : 'valid',
+      data: base.data,
+      issues: issues,
+      coverage: coverage,
+      estimated: estimated,
+      windowHours: duration === null ? null : round(duration, 2),
+      crossesMidnight: start.status === 'valid' && end.status === 'valid' && dayKey(start.ms) !== dayKey(end.ms)
+    };
+  }
+
+  /* Saúde bruta da pulseira. HRV 0 vira ausente; não apaga a leitura de FC/SpO2. */
+  function validateHealthRecord(record, receivedAt) {
+    var source = record || {};
+    var issues = [];
+    var at = timestamp(source.timestamp);
+    if (at.status !== 'valid') return { ok: false, data: null, issues: [{ field: 'timestamp', severity: 'error', code: 'timestamp_invalid', message: at.reason }] };
+    var fc = validateFc(source.fc);
+    if (fc.status === 'invalid') issues.push({ field: 'fc', severity: 'error', code: 'fc_invalid', message: fc.reason });
+    var spo2 = validateSpo2(source.spo2);
+    if (spo2.status === 'invalid') issues.push({ field: 'spo2', severity: 'warning', code: 'spo2_invalid', message: spo2.reason });
+    var hrv = validateHrv(source.hrv);
+    if (hrv.status === 'invalid') issues.push({ field: 'hrv', severity: 'warning', code: 'hrv_invalid', message: hrv.reason });
+    var temp = classify(source.temperatura, LIMITS.temperatura);
+    if (temp.status === 'invalid') issues.push({ field: 'temperatura', severity: 'warning', code: 'temp_invalid', message: temp.reason });
+    var stress = classify(source.estresse, LIMITS.estresse);
+    if (stress.status === 'invalid') issues.push({ field: 'estresse', severity: 'warning', code: 'stress_invalid', message: stress.reason });
+    return {
+      ok: !issues.some(function (i) { return i.severity === 'error'; }),
+      data: {
+        timestamp: at.ms, fc: fc.status === 'valid' ? fc.value : null,
+        spo2: spo2.status === 'valid' ? spo2.value : null,
+        hrv: hrv.status === 'valid' ? hrv.value : null,
+        temperatura: temp.status === 'valid' ? temp.value : null,
+        estresse: stress.status === 'valid' ? stress.value : null
+      },
+      issues: issues,
+      receivedAt: timestamp(receivedAt).ms
+    };
+  }
+
+  /* União sem perda: duplicata exata é ignorada; conflito no mesmo id/tempo é
+     resolvido pelo maior updatedAt (ou revisão), com o conflito registrado. */
+  function mergeRecords(existing, incoming, key, options) {
+    var opts = options || {};
+    var map = new Map();
+    var conflicts = [];
+    function stamp(item) { return number(item && (item.updated_at || item.updatedAt || item.receivedAt)) || 0; }
+    (existing || []).forEach(function (item) { if (item && item[key] !== undefined) map.set(String(item[key]), item); });
+    (incoming || []).forEach(function (item) {
+      if (!item || item[key] === undefined) return;
+      var id = String(item[key]);
+      var previous = map.get(id);
+      if (!previous) { map.set(id, item); return; }
+      if (JSON.stringify(previous) === JSON.stringify(item)) return;
+      if (stamp(item) >= stamp(previous)) { map.set(id, item); conflicts.push({ key: id, resolution: 'incoming', previous: previous, incoming: item }); }
+      else conflicts.push({ key: id, resolution: 'existing', previous: previous, incoming: item });
+    });
+    return { records: Array.from(map.values()), conflicts: conflicts };
+  }
+
+  /* Envelope versionado para armazenamento local. Mantém compatibilidade:
+     valores antigos sem envelope são lidos como schemaVersion 1. */
+  function readEnvelope(raw, fallback) {
+    if (!raw || typeof raw !== 'object') return { data: fallback, schemaVersion: 1, migrated: false, raw: raw };
+    if (raw.__loopEnvelope === true) {
+      return { data: raw.data, schemaVersion: raw.schemaVersion || 1, savedAt: raw.savedAt || null, migrated: false };
+    }
+    return { data: raw, schemaVersion: 1, migrated: true };
+  }
+  function writeEnvelope(data) {
+    return { __loopEnvelope: true, schemaVersion: SCHEMA_VERSION, savedAt: Date.now(), data: data };
+  }
+
+  function qualityLabel(state) {
+    var labels = {
+      valid: 'Dados válidos', suspect: 'Dados suspeitos', estimated: 'Dados estimados',
+      incomplete: 'Dados incompletos', unavailable: 'Dados indisponíveis',
+      stale: 'Dados desatualizados', provisional: 'Dados provisórios',
+      disconnected: 'Pulseira desconectada', syncing: 'Sincronizando',
+      error: 'Erro de sincronização', empty: 'Sem dados'
+    };
+    return labels[state] || 'Qualidade não informada';
+  }
+
+  /* Texto exibido ao usuário deve passar por textContent; quando for
+     inevitável montar HTML, use escapeHtml. Não há sanitizador de HTML rico. */
+  function sanitizeText(value, max) {
+    var text = value === null || value === undefined ? '' : String(value);
+    return text.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 200);
+  }
+  function escapeHtml(value) {
+    return sanitizeText(value, 2000).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function selfTest() {
+    var tests = [
+      ['VFC zero é inválida', validateHrv(0).status === 'invalid'],
+      ['VFC ausente é ausente', validateHrv(null).status === 'missing'],
+      ['VFC 60 é válida', validateHrv(60).status === 'valid'],
+      ['VFC 400 é suspeita', validateHrv(400).status === 'suspect'],
+      ['FCR 0 é inválida', validateRhr(0).status === 'invalid'],
+      ['SpO2 0 é inválida', validateSpo2(0).status === 'invalid'],
+      ['Data inválida é rejeitada', timestamp('2026-02-31T99:00:00Z').status === 'invalid'],
+      ['Texto numérico com vírgula', number('8,5') === 8.5],
+      ['Dia local consistente', dayKey(new Date(2026, 4, 6, 12).getTime()) === '2026-05-06'],
+      ['Sono profundo > total é inválido', validateSleep({ sleep_hours: 7, deep_sleep: 8, awakenings: 1 }).ok === false],
+      ['Sono atravessando a meia-noite', validateSleep({ sleep_hours: 8, deep_sleep: 1, awakenings: 1, sleep_start: new Date(2026, 4, 6, 23).toISOString(), sleep_end: new Date(2026, 4, 7, 7).toISOString() }).crossesMidnight === true],
+      ['Cobertura ausente não é zero', coverageState(null).state === 'unknown'],
+      ['Snapshot de versão anterior não é atual', snapshotState(80, 80, 'v1', 'v2').usable === false],
+      ['Snapshot atual é reutilizável', snapshotState(80, 80, 'v2', 'v2').usable === true],
+      ['Escape de HTML', escapeHtml('<img src=x onerror=1>') === '&lt;img src=x onerror=1&gt;'],
+      ['VFC zero não vira número em métrica', validateMetric({ hrv_ms: 0 }).data.hrv_ms === null],
+      ['Registro saudável mantém FC ao perder VFC', validateHealthRecord({ timestamp: Date.now(), fc: 70, spo2: 97, hrv: 0 }).data.fc === 70],
+      ['Conflito mantém a versão mais nova', mergeRecords([{ id: 'a', updated_at: 2, v: 'novo' }], [{ id: 'a', updated_at: 1, v: 'antigo' }], 'id').records[0].v === 'novo']
+    ];
+    return tests.map(function (t) { return { test: t[0], passed: Boolean(t[1]) }; });
+  }
+
+  var api = Object.freeze({
+    VERSION: VERSION, SCHEMA_VERSION: SCHEMA_VERSION, LIMITS: LIMITS, DAY_MS: DAY_MS,
+    number: number, clamp: clamp, round: round, classify: classify,
+    validateHrv: validateHrv, validateRhr: validateRhr, validateFc: validateFc, validateSpo2: validateSpo2,
+    validHrv: validHrv, validRhr: validRhr,
+    timestamp: timestamp, dayKey: dayKey, dayBounds: dayBounds, provenance: provenance,
+    snapshotState: snapshotState, coverageState: coverageState,
+    validateMetric: validateMetric, validateSleep: validateSleep, validateHealthRecord: validateHealthRecord,
+    mergeRecords: mergeRecords, readEnvelope: readEnvelope, writeEnvelope: writeEnvelope,
+    qualityLabel: qualityLabel, sanitizeText: sanitizeText, escapeHtml: escapeHtml, selfTest: selfTest
+  });
+
+  (global || {}).LoopIntegrity = api;
+  if (!global) return api;
+})(
+  typeof window !== 'undefined' ? window : globalThis
+);
+</script>
+<script id="loop-ble-guard-module">
+/* Gerado de src/modules/ble-guard.ts por scripts/sync-inline-modules.mjs */
+(() => {
+  var __defProp = Object.defineProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+  const BLE_GUARD_VERSION = "loop-ble-guard@2";
+  const MAX_FRAME = 8192;
+  const STATES = [
+    "disconnected",
+    "connecting",
+    "discovering",
+    "subscribing",
+    "ready",
+    "syncing",
+    "reconnecting",
+    "error"
+  ];
+  const TRANSITIONS = {
+    disconnected: ["connecting"],
+    connecting: ["discovering", "error", "disconnected"],
+    discovering: ["subscribing", "error", "disconnected"],
+    subscribing: ["ready", "error", "disconnected"],
+    ready: ["syncing", "reconnecting", "disconnected", "error"],
+    syncing: ["ready", "error", "reconnecting", "disconnected"],
+    reconnecting: ["connecting", "disconnected", "error"],
+    error: ["connecting", "disconnected"]
+  };
+  function asBytes(value) {
+    if (value instanceof Uint8Array) return Array.from(value);
+    if (Array.isArray(value)) return value.slice();
+    if (value && typeof value === "object" && value.buffer instanceof ArrayBuffer) {
+      const view = value;
+      return Array.from(new Uint8Array(view.buffer, view.byteOffset || 0, view.byteLength || view.buffer.byteLength));
+    }
+    return null;
+  }
+  function crc16(bytes, start = 0, end = bytes.length) {
+    if (!bytes) return null;
+    const from = start === void 0 ? 0 : start;
+    const to = end === void 0 ? bytes.length : end;
+    if (from < 0 || to > bytes.length || from > to) return null;
+    let crc = 65535;
+    for (let i = from; i < to; i++) {
+      crc ^= bytes[i] << 8 & 65535;
+      for (let bit = 0; bit < 8; bit++) {
+        crc = (crc << 1 ^ (crc & 32768 ? 4129 : 0)) & 65535;
+      }
+    }
+    return crc;
+  }
+  function validateFrame(frame) {
+    const bytes = asBytes(frame);
+    if (!bytes) return { ok: false, code: "not_bytes", reason: "entrada não é uma sequência de bytes" };
+    if (bytes.length < 6) return { ok: false, code: "too_short", reason: "quadro menor que o cabeçalho + CRC" };
+    const declared = bytes[2] | bytes[3] << 8;
+    if (declared < 6) return { ok: false, code: "invalid_length", declared, reason: "tamanho declarado menor que 6" };
+    if (declared > MAX_FRAME) return { ok: false, code: "too_large", declared, reason: "quadro acima do limite" };
+    if (declared !== bytes.length) {
+      return { ok: false, code: "length_mismatch", declared, actual: bytes.length, reason: "tamanho declarado difere do recebido" };
+    }
+    const expected = bytes[bytes.length - 2] | bytes[bytes.length - 1] << 8;
+    const actual = crc16(bytes, 0, bytes.length - 2);
+    if (actual === null || actual !== expected) {
+      return { ok: false, code: "crc_mismatch", expected, actual: actual ?? void 0, reason: "CRC inválido" };
+    }
+    return {
+      ok: true,
+      bytes,
+      length: bytes.length,
+      command: bytes[0],
+      subcommand: bytes[1],
+      payload: bytes.slice(4, -2)
+    };
+  }
+  function isPlausibleHeader(byte) {
+    return Number.isFinite(byte) && byte >= 1 && byte <= 15;
+  }
+  class FrameBuffer {
+    constructor(options = {}) {
+      __publicField(this, "maxBytes");
+      __publicField(this, "maxFrame");
+      __publicField(this, "buffer", []);
+      __publicField(this, "received", 0);
+      __publicField(this, "accepted", 0);
+      __publicField(this, "invalid", 0);
+      __publicField(this, "droppedBytes", 0);
+      __publicField(this, "droppedFrames", 0);
+      this.maxBytes = options.maxBytes || 65536;
+      this.maxFrame = options.maxFrame || MAX_FRAME;
+    }
+    push(chunk) {
+      const bytes = asBytes(chunk);
+      if (!bytes) return { accepted: [], pending: this.buffer.length, invalid: this.invalid };
+      this.received += bytes.length;
+      for (let i = 0; i < bytes.length; i++) this.buffer.push(bytes[i]);
+      if (this.buffer.length > this.maxBytes) {
+        const excess = this.buffer.length - this.maxBytes;
+        this.buffer.splice(0, excess);
+        this.droppedBytes += excess;
+      }
+      const accepted = [];
+      let guard = 0;
+      while (this.buffer.length >= 6 && guard++ < 1e4) {
+        if (!isPlausibleHeader(this.buffer[0])) {
+          this.buffer.shift();
+          this.invalid += 1;
+          this.droppedBytes += 1;
+          this.droppedFrames += 1;
+          continue;
+        }
+        const declared = this.buffer[2] | this.buffer[3] << 8;
+        if (declared < 6 || declared > this.maxFrame) {
+          this.buffer.shift();
+          this.invalid += 1;
+          this.droppedBytes += 1;
+          this.droppedFrames += 1;
+          continue;
+        }
+        if (this.buffer.length < declared) break;
+        const candidate = this.buffer.slice(0, declared);
+        const check = validateFrame(candidate);
+        if (!check.ok) {
+          this.buffer.shift();
+          this.invalid += 1;
+          this.droppedBytes += 1;
+          this.droppedFrames += 1;
+          continue;
+        }
+        this.buffer.splice(0, declared);
+        accepted.push(check);
+        this.accepted += 1;
+      }
+      return { accepted, pending: this.buffer.length, invalid: this.invalid };
+    }
+    stats() {
+      return {
+        received: this.received,
+        accepted: this.accepted,
+        incomplete: this.buffer.length,
+        invalid: this.invalid,
+        droppedBytes: this.droppedBytes,
+        droppedFrames: this.droppedFrames,
+        pending: this.buffer.length
+      };
+    }
+    reset() {
+      this.buffer = [];
+      return this;
+    }
+  }
+  class CommandQueue {
+    constructor(options = {}) {
+      __publicField(this, "timeoutMs");
+      __publicField(this, "maxPending");
+      __publicField(this, "quarantineMs");
+      __publicField(this, "send");
+      __publicField(this, "onError");
+      __publicField(this, "onUnexpectedAck");
+      __publicField(this, "pending", []);
+      __publicField(this, "active", null);
+      __publicField(this, "nextToken", 1);
+      __publicField(this, "cancelled", false);
+      __publicField(this, "unexpectedAcks", 0);
+      __publicField(this, "sent", 0);
+      __publicField(this, "draining", false);
+      __publicField(this, "quarantinedUntil", 0);
+      this.timeoutMs = options.timeoutMs || 6e3;
+      this.maxPending = options.maxPending || 8;
+      this.quarantineMs = options.quarantineMs === void 0 ? this.timeoutMs : options.quarantineMs;
+      this.send = typeof options.send === "function" ? options.send : null;
+      this.onError = typeof options.onError === "function" ? options.onError : () => {
+      };
+      this.onUnexpectedAck = typeof options.onUnexpectedAck === "function" ? options.onUnexpectedAck : () => {
+      };
+    }
+    /* Verdadeiro enquanto um ACK antigo (de comando expirado) ainda poderia
+       chegar e ser confundido com o ACK do comando ativo. */
+    inQuarantine() {
+      return Date.now() < this.quarantinedUntil;
+    }
+    enqueue(command) {
+      if (this.cancelled) throw new Error("Fila cancelada.");
+      const bytes = asBytes(command.bytes);
+      if (!bytes) throw new Error("Comando sem bytes.");
+      if (this.pending.length >= this.maxPending) throw new Error("Fila de comandos cheia.");
+      const expectedAck = command.expectedAck ? asBytes(command.expectedAck) : null;
+      const item = {
+        bytes,
+        expectedAck,
+        label: command.label || "",
+        token: this.nextToken++,
+        resolve: command.resolve,
+        reject: command.reject,
+        timer: null
+      };
+      this.pending.push(item);
+      this.drain();
+      return item.token;
+    }
+    drain() {
+      if (this.draining) return;
+      this.draining = true;
+      try {
+        while (this.active === null && this.pending.length > 0) {
+          const item = this.pending.shift();
+          this.active = item;
+          if (!this.send) {
+            this.fail(item, "transporte indisponível");
+            continue;
+          }
+          item.sentAt = Date.now();
+          item.timer = setTimeout(() => {
+            this.fail(item, `timeout de ${this.timeoutMs} ms`);
+          }, this.timeoutMs);
+          try {
+            const result = this.send(item.bytes, item);
+            if (result && typeof result.then === "function") {
+              result.catch((error) => {
+                this.fail(item, error instanceof Error ? error.message : String(error));
+              });
+            }
+            this.sent += 1;
+          } catch (error) {
+            this.fail(item, error instanceof Error ? error.message : String(error));
+          }
+        }
+      } finally {
+        this.draining = false;
+      }
+    }
+    fail(item, error) {
+      if (!item || this.active !== item) return;
+      this.clearTimer(item);
+      this.active = null;
+      const message = error && error.message ? error.message : String(error || "falha");
+      if (/timeout/i.test(message)) {
+        this.quarantinedUntil = Date.now() + this.quarantineMs;
+      }
+      try {
+        this.onError({ token: item.token, label: item.label, reason: message });
+      } catch {
+      }
+      try {
+        if (typeof item.reject === "function") item.reject(new Error(message));
+      } catch {
+      }
+      this.drain();
+    }
+    /* Confirma o comando ativo. Só confirma quando o ACK corresponde:
+       - `expectedAck` informado: igualdade byte a byte;
+       - sem `expectedAck`: o par CMD/SUBCMD do comando enviado (protocolo YCBT).
+       ACK inesperado é contabilizado e NÃO confirma o comando ativo. */
+    ack(bytes) {
+      const data = asBytes(bytes);
+      if (!this.active || !data) return false;
+      const item = this.active;
+      if (this.inQuarantine()) {
+        this.unexpectedAcks += 1;
+        try {
+          this.onUnexpectedAck({ bytes: data, expected: "descartado (quarentena)" });
+        } catch {
+        }
+        return false;
+      }
+      let matches = false;
+      let expectedLabel = "";
+      if (item.expectedAck) {
+        expectedLabel = item.expectedAck.join(",");
+        matches = item.expectedAck.join(",") === data.join(",");
+      } else if (data.length >= 2 && item.bytes.length >= 2) {
+        expectedLabel = `${item.bytes[0]},${item.bytes[1]}`;
+        matches = data[0] === item.bytes[0] && data[1] === item.bytes[1];
+      }
+      if (!matches) {
+        this.unexpectedAcks += 1;
+        try {
+          this.onUnexpectedAck({ bytes: data, expected: expectedLabel });
+        } catch {
+        }
+        return false;
+      }
+      this.clearTimer(item);
+      this.active = null;
+      try {
+        if (typeof item.resolve === "function") item.resolve({ token: item.token, ack: data });
+      } catch {
+      }
+      this.drain();
+      return true;
+    }
+    clearTimer(item) {
+      if (item.timer) {
+        clearTimeout(item.timer);
+        item.timer = null;
+      }
+    }
+    failActive(error) {
+      this.fail(this.active, error);
+    }
+    cancel(error) {
+      this.cancelled = true;
+      const message = error && error.message ? error.message : "operação cancelada";
+      const all = (this.active ? [this.active] : []).concat(this.pending);
+      this.active = null;
+      this.pending = [];
+      all.forEach((item) => {
+        this.clearTimer(item);
+        try {
+          if (typeof item.reject === "function") item.reject(new Error(message));
+        } catch {
+        }
+      });
+      return all.length;
+    }
+    state() {
+      return {
+        active: this.active ? { token: this.active.token, label: this.active.label } : null,
+        pending: this.pending.length,
+        cancelled: this.cancelled,
+        unexpectedAcks: this.unexpectedAcks,
+        sent: this.sent
+      };
+    }
+  }
+  class ConnectionState {
+    constructor(initial = "disconnected") {
+      __publicField(this, "value");
+      __publicField(this, "history", []);
+      __publicField(this, "listeners", []);
+      this.value = STATES.indexOf(initial) >= 0 ? initial : "disconnected";
+      this.history = [{ state: this.value, at: Date.now() }];
+    }
+    can(next) {
+      return (TRANSITIONS[this.value] || []).indexOf(next) >= 0;
+    }
+    transition(next) {
+      if (next === this.value) return true;
+      if (!this.can(next)) return false;
+      const previous = this.value;
+      this.value = next;
+      this.history.push({ state: next, at: Date.now(), from: previous });
+      this.listeners.slice().forEach((fn) => {
+        try {
+          fn(next, previous);
+        } catch {
+        }
+      });
+      return true;
+    }
+    subscribe(fn) {
+      this.listeners.push(fn);
+      return () => {
+        this.listeners = this.listeners.filter((item) => item !== fn);
+      };
+    }
+  }
+  function createBleGuard() {
+    function frame(cmd, sub, payload) {
+      const body = [cmd, sub, 0, 0].concat(payload);
+      const total = body.length + 2;
+      body[2] = total & 255;
+      body[3] = total >> 8 & 255;
+      const crc = crc16(body, 0, body.length);
+      return body.concat([crc & 255, crc >> 8 & 255]);
+    }
+    const selfTest = () => {
+      const valid = frame(5, 24, [1, 2, 3]);
+      const check = validateFrame(valid);
+      const corrupt = valid.slice();
+      corrupt[4] ^= 255;
+      const fb = new FrameBuffer();
+      const first = fb.push(valid.slice(0, 4));
+      const second = fb.push(valid.slice(4).concat(valid));
+      const state = new ConnectionState();
+      const acks = [];
+      const queue = new CommandQueue({ timeoutMs: 500, send: (bytes) => {
+        acks.push(bytes);
+      } });
+      const resolved = [];
+      const t1 = queue.enqueue({ bytes: [1, 12, 8, 0, 1, 1], label: "cmd1", resolve: (r) => resolved.push(r.token) });
+      const t2 = queue.enqueue({ bytes: [1, 12, 8, 0, 1, 2], label: "cmd2", resolve: (r) => resolved.push(r.token) });
+      const t3 = queue.enqueue({ bytes: [1, 12, 8, 0, 1, 10], label: "cmd3", resolve: (r) => resolved.push(r.token) });
+      const sentBeforeAck = acks.length;
+      const ackOk = queue.ack([1, 12, 7, 0, 0]);
+      const afterFirst = queue.state();
+      const ackWrong = queue.ack([9, 153, 7, 0, 0]);
+      const afterWrong = queue.state();
+      return [
+        { test: "CRC do quadro válido", passed: check.ok === true },
+        { test: "CRC inválido é rejeitado", passed: validateFrame(corrupt).code === "crc_mismatch" },
+        { test: "Fragmentação mantém pendência", passed: first.accepted.length === 0 && first.pending === 4 },
+        { test: "Pacotes concatenados são separados", passed: second.accepted.length === 2 },
+        { test: "Comprimento acima do limite é rejeitado", passed: validateFrame([1, 2, 255, 255, 0, 0]).code === "too_large" },
+        { test: "Máquina de estados recusa salto inválido", passed: state.transition("ready") === false && state.transition("connecting") === true },
+        { test: "Cancelamento limpa a fila", passed: new CommandQueue().cancel() === 0 },
+        { test: "Fila envia um comando por vez", passed: sentBeforeAck === 1 && acks[0][5] === 1 },
+        { test: "ACK confirma o comando ativo", passed: ackOk === true && afterFirst.active?.token === t2 },
+        { test: "ACK divergente não confirma", passed: ackWrong === false && afterWrong.active?.token === t2 },
+        { test: "Comandos seguintes permanecem na fila", passed: afterWrong.pending === 1 },
+        { test: "Token único por comando", passed: t1 !== t2 && t2 !== t3 }
+      ];
+    };
+    return Object.freeze({
+      VERSION: BLE_GUARD_VERSION,
+      STATES,
+      TRANSITIONS,
+      MAX_FRAME,
+      crc16,
+      validateFrame,
+      createFrameBuffer: (options) => new FrameBuffer(options || {}),
+      createCommandQueue: (options) => new CommandQueue(options || {}),
+      createConnectionState: (initial) => new ConnectionState(initial),
+      selfTest
+    });
+  }
+  const target = typeof window !== "undefined" && window || (typeof globalThis !== "undefined" ? globalThis : {});
+  target.LoopBleGuard = createBleGuard();
+})();
+</script>
+<script id="loop-football-module">
+/* ============================================================================
+   Loop · Carga no futebol (estrutura de dados e derivação conservadora)
+   Versão: loop-football-load@1
+
+   Princípios:
+   - carga externa (sprints, acelerações, desacelerações, mudanças de direção,
+     saltos, contatos) só existe quando registrada manualmente;
+   - NUNCA é inferida da frequência cardíaca;
+   - carga cardiovascular só é informada quando o motor de esforço fornecer a
+     metodologia e a carga; não é convertida para outra escala;
+   - carga percebida = duração (min) × RPE CR10 (Foster sRPE), com origem clara;
+   - carga neuromuscular é relatada apenas como marcador de volume/força
+     registrado, sem alegar medição de potência ou GPS.
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  var VERSION = 'loop-football-load@1';
+  var EXTERNAL_FIELDS = Object.freeze([
+    Object.freeze({ key: 'sprints', label: 'Sprints', unit: 'contagem' }),
+    Object.freeze({ key: 'accelerations', label: 'Acelerações', unit: 'contagem' }),
+    Object.freeze({ key: 'decelerations', label: 'Desacelerações', unit: 'contagem' }),
+    Object.freeze({ key: 'changesOfDirection', label: 'Mudanças de direção', unit: 'contagem' }),
+    Object.freeze({ key: 'jumps', label: 'Saltos', unit: 'contagem' }),
+    Object.freeze({ key: 'contacts', label: 'Contatos', unit: 'contagem' }),
+    Object.freeze({ key: 'distanceKm', label: 'Distância', unit: 'km' })
+  ]);
+  var ACTIVITY_TYPES = Object.freeze({
+    futebol: Object.freeze({ key: 'futebol', label: 'Futebol', categories: ['cardiovascular', 'perceived', 'neuromuscular'] }),
+    jogo: Object.freeze({ key: 'jogo', label: 'Jogo', categories: ['cardiovascular', 'perceived', 'neuromuscular'] }),
+    tecnico: Object.freeze({ key: 'tecnico', label: 'Treino técnico', categories: ['perceived', 'neuromuscular'] }),
+    tatico: Object.freeze({ key: 'tatico', label: 'Treino tático', categories: ['perceived', 'neuromuscular'] }),
+    corrida: Object.freeze({ key: 'corrida', label: 'Corrida', categories: ['cardiovascular', 'perceived'] }),
+    forca: Object.freeze({ key: 'forca', label: 'Força', categories: ['perceived', 'neuromuscular'] }),
+    recuperacao: Object.freeze({ key: 'recuperacao', label: 'Recuperação', categories: [] }),
+    manual: Object.freeze({ key: 'manual', label: 'Atividade manual', categories: ['perceived'] })
+  });
+  var TYPE_ALIASES = Object.freeze({ academia: 'forca', musculacao: 'forca', futebol: 'futebol', corrida: 'corrida', recuperacao: 'recuperacao', tecnico: 'tecnico', tatico: 'tatico', jogo: 'jogo' });
+
+  function number(value) {
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string' || !value.trim()) return null;
+    var text = value.trim().replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    var result = Number(text);
+    return Number.isFinite(result) ? result : null;
+  }
+  function durationMinutes(activity) {
+    var start = number(activity && activity.inicio);
+    var end = number(activity && activity.fim);
+    if (start === null || end === null || end <= start) return null;
+    return Math.round((end - start) / 60000);
+  }
+  function activityType(type) {
+    var key = String(type || 'manual').toLowerCase();
+    return ACTIVITY_TYPES[TYPE_ALIASES[key] || key] || ACTIVITY_TYPES.manual;
+  }
+
+  /* Carga externa registrada manualmente. Cada campo é validado e recebe
+     source: 'manual'. Campos ausentes permanecem indisponíveis — nunca zero. */
+  function externalLoad(activity) {
+    var raw = activity && activity.externalLoad;
+    var values = {};
+    var available = [];
+    var issues = [];
+    if (raw === null || raw === undefined) {
+      return { available: false, source: 'manual', values: null, fields: EXTERNAL_FIELDS, reason: 'Carga externa não registrada. Nenhum valor é inferido da FC.' };
+    }
+    EXTERNAL_FIELDS.forEach(function (field) {
+      var value = number(raw[field.key]);
+      if (raw[field.key] === null || raw[field.key] === undefined || raw[field.key] === '') { values[field.key] = null; return; }
+      if (value === null || value < 0 || value > 100000) { values[field.key] = null; issues.push({ field: field.key, code: 'invalid', message: field.label + ' inválido' }); return; }
+      values[field.key] = value;
+      available.push(field.key);
+    });
+    return {
+      available: available.length > 0,
+      source: 'manual',
+      measuredAutomatically: false,
+      values: available.length ? values : null,
+      availableFields: available,
+      fields: EXTERNAL_FIELDS,
+      issues: issues,
+      reason: available.length ? 'Valores informados manualmente; a pulseira não os mediu.' : 'Nenhum campo de carga externa válido foi informado.'
+    };
+  }
+
+  function perceivedLoad(activity) {
+    var rpe = number(activity && activity.rpe);
+    var minutes = durationMinutes(activity);
+    if (rpe === null || rpe < 0 || rpe > 10) return { available: false, value: null, source: 'manual', reason: 'RPE CR10 ausente ou inválido' };
+    if (minutes === null || minutes <= 0) return { available: false, value: null, source: 'manual', reason: 'duração da atividade indisponível' };
+    return { available: true, value: Math.round(rpe * minutes * 10) / 10, unit: 'UA (RPE × min)', rpe: rpe, minutes: minutes, method: 'Foster sRPE', source: 'manual', reason: '' };
+  }
+
+  function cardiovascularLoad(activity) {
+    var effort = activity && activity.esforco;
+    if (!effort || typeof effort !== 'object') return { available: false, value: null, reason: 'Sem registro cardiovascular do motor de esforço' };
+    var carga = number(effort.L);
+    if (carga === null) return { available: false, value: null, reason: 'Carga bruta do esforço ausente' };
+    return {
+      available: true, value: carga, unit: 'min × intensidade (escala do LoopEffort)',
+      method: effort.versao || 'loop-effort', source: effort.modo || 'unknown',
+      coverage: number(effort.cobertura), estimated: effort.modo === 'estimativa_rpe',
+      reason: ''
+    };
+  }
+
+  function neuromuscularLoad(activity) {
+    var exercises = Array.isArray(activity && activity.exercicios) ? activity.exercicios : [];
+    if (!exercises.length) return { available: false, value: null, reason: 'Sem exercícios registrados' };
+    var series = 0, volume = 0;
+    exercises.forEach(function (ex) {
+      var s = number(ex && ex.series);
+      var r = number(ex && ex.repeticoes);
+      var kg = number(ex && ex.cargaKg);
+      if (s === null || s <= 0) return;
+      series += s;
+      if (r !== null && r > 0 && kg !== null && kg > 0) volume += s * r * kg;
+    });
+    if (!(series > 0)) return { available: false, value: null, reason: 'Séries inválidas' };
+    return { available: true, series: series, volumeKg: Math.round(volume * 10) / 10, unit: 'séries / kg·repetições', source: 'manual', reason: 'Indicador de volume registrado; não mede potência neuromuscular.' };
+  }
+
+  function build(activity) {
+    if (!activity || typeof activity !== 'object') return { version: VERSION, ok: false, reason: 'Atividade ausente', categories: null };
+    var type = activityType(activity.type);
+    var categories = {
+      cardiovascular: cardiovascularLoad(activity),
+      perceived: perceivedLoad(activity),
+      neuromuscular: neuromuscularLoad(activity),
+      external: externalLoad(activity)
+    };
+    var available = Object.keys(categories).filter(function (key) { return categories[key].available; });
+    return {
+      version: VERSION, ok: true, type: type.key, typeLabel: type.label,
+      durationMin: durationMinutes(activity), categories: categories, available: available,
+      externalMeasuredAutomatically: false,
+      notes: [
+        'Carga externa nunca é deduzida da frequência cardíaca.',
+        'Categorias indisponíveis não são preenchidas com zero.',
+        'Carga cardiovascular usa a metodologia informada pelo motor de esforço, sem conversão para outra escala.'
+      ]
+    };
+  }
+
+  function selfTest() {
+    var base = { type: 'futebol', inicio: 1000, fim: 1000 + 90 * 60000, rpe: 7 };
+    var tests = [
+      ['RPE × duração calcula carga percebida', perceivedLoad(base).value === 630],
+      ['Atividade sem RPE não tem carga percebida', perceivedLoad({ inicio: 0, fim: 60000 }).available === false],
+      ['Carga externa ausente não é zero', externalLoad(base).available === false && externalLoad(base).values === null],
+      ['Carga externa manual é identificada', externalLoad({ externalLoad: { sprints: 4 } }).source === 'manual'],
+      ['FC não gera carga externa', externalLoad({ fcMedia: 160 }).available === false],
+      ['Cardiovascular usa carga bruta do motor', cardiovascularLoad({ esforco: { L: 20, versao: 'loop-esforco@1' } }).value === 20],
+      ['Ausência de exercícios não vira zero', neuromuscularLoad({}).available === false],
+      ['Tipo academia mapeia para força', build({ type: 'academia', rpe: 5, inicio: 0, fim: 600000 }).type === 'forca'],
+      ['Recuperação não alega carga externa', build({ type: 'recuperacao' }).categories.external.available === false],
+      ['Versão exposta', VERSION === 'loop-football-load@1']
+    ];
+    return tests.map(function (t) { return { test: t[0], passed: Boolean(t[1]) }; });
+  }
+
+  global.LoopFootballLoad = Object.freeze({
+    VERSION: VERSION, ACTIVITY_TYPES: ACTIVITY_TYPES, EXTERNAL_FIELDS: EXTERNAL_FIELDS,
+    activityType: activityType, externalLoad: externalLoad, perceivedLoad: perceivedLoad,
+    cardiovascularLoad: cardiovascularLoad, neuromuscularLoad: neuromuscularLoad,
+    build: build, selfTest: selfTest
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script id="performance-core-module">
+/* ============================================================================
+   Loop · Núcleo de bem-estar: Sono e Recuperação
+   Fonte modular (src/modules/performance-core.js). Injetado no index.html pelo
+   script scripts/sync-inline-modules.mjs (id="performance-core-module").
+
+   Importante: estas pontuações são índices internos do aplicativo, derivados de
+   dados de um wearable de consumo. Não são diagnóstico, não foram validadas
+   clinicamente e não equivalem a métricas de fabricantes como a WHOOP.
+   ============================================================================ */
+(function (global) {
+  'use strict';
+
+  var I = global.LoopIntegrity || null;
+  var DAY_MS = 86400000;
+
+  function number(value) {
+    if (I && typeof I.number === 'function') return I.number(value);
+    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+    if (typeof value !== 'string' || !value.trim()) return null;
+    var text = value.trim().replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    var result = Number(text);
+    return Number.isFinite(result) ? result : null;
+  }
+  function clamp(value, min, max) { return Math.min(Math.max(value, min), max); }
+  function round(value, digits) { var f = Math.pow(10, digits === undefined ? 1 : digits); return Math.round(value * f) / f; }
+  function median(values) {
+    if (!values.length) return null;
+    var ordered = values.slice().sort(function (a, b) { return a - b; });
+    var mid = Math.floor(ordered.length / 2);
+    return ordered.length % 2 ? ordered[mid] : (ordered[mid - 1] + ordered[mid]) / 2;
+  }
+
+  /* ==========================================================================
+     SONO · performance-sleep@2
+     Pontuação 0–100 com cinco pilares de pesos fixos:
+       duração 40 · sono profundo 25 · estabilidade 15 · cardíaco 10 · oxigenação 10
+     Nenhum peso é redistribuído. Se algum pilar obrigatório estiver ausente ou
+     inválido, a pontuação é indisponível — ausência não vira zero.
+     ========================================================================== */
+  var Sleep = (function () {
+    var VERSION = 'performance-sleep@2';
+    var FORMULA = '40·duração + 25·profundo + 15·estabilidade + 10·cardíaco + 10·oxigenação';
+    var PILLARS = Object.freeze({
+      duration: Object.freeze({ key: 'duration', label: 'Duração', weight: 40 }),
+      deepSleep: Object.freeze({ key: 'deepSleep', label: 'Sono profundo', weight: 25 }),
+      stability: Object.freeze({ key: 'stability', label: 'Estabilidade', weight: 15 }),
+      cardiac: Object.freeze({ key: 'cardiac', label: 'Cardíaco', weight: 10 }),
+      oxygen: Object.freeze({ key: 'oxygen', label: 'Oxigenação', weight: 10 })
+    });
+
+    function availabilityOf(source) {
+      var rhr = number(source && source.rhr_bpm);
+      return {
+        duration: number(source && source.sleep_hours) !== null,
+        deepSleep: number(source && source.deep_sleep) !== null,
+        stability: number(source && source.awakenings) !== null,
+        cardiac: number(source && source.sleep_hr_bpm) !== null && rhr !== null,
+        oxygen: number(source && source.spo2_avg) !== null
+      };
+    }
+
+    function explain(metrics, sleepGoal, options) {
+      var source = metrics || {};
+      var opts = options || {};
+      var coverageInfo = I ? I.coverageState(source.sleep_coverage, opts.minCoverage === undefined ? 0.5 : opts.minCoverage)
+        : { value: null, state: 'unknown', sufficient: null, reason: 'cobertura não informada' };
+      var estimated = Boolean(source.sleep_estimated === true || source.estimated === true);
+      var available = availabilityOf(source);
+      var missing = [];
+      var issues = [];
+      var hours = number(source.sleep_hours);
+      var goal = number(sleepGoal);
+      var deep = number(source.deep_sleep);
+      var awakenings = number(source.awakenings);
+      var sleepHR = number(source.sleep_hr_bpm);
+      var restingHR = number(source.rhr_bpm);
+      var oxygen = number(source.spo2_avg);
+
+      if (goal === null || goal <= 0 || goal > 24) { missing.push('meta de sono maior que zero'); issues.push({ code: 'goal_invalid', severity: 'error', message: 'meta de sono ausente ou fora de 0–24 h' }); }
+      if (hours === null || hours <= 0 || hours > 24) { missing.push('horas de sono maiores que zero'); issues.push({ code: 'hours_invalid', severity: 'error', message: 'horas de sono ausentes ou fora de 0–24 h' }); }
+      else if (hours > 16) issues.push({ code: 'hours_suspect', severity: 'warning', message: 'duração de sono acima de 16 h é atípica' });
+      if (deep === null || deep < 0 || deep > 24) { missing.push('horas de sono profundo'); issues.push({ code: 'deep_invalid', severity: 'error', message: 'sono profundo ausente ou fora de 0–24 h' }); }
+      if (awakenings === null || awakenings < 0 || !Number.isInteger(awakenings) || awakenings > 100) { missing.push('número inteiro de despertares'); issues.push({ code: 'awakenings_invalid', severity: 'error', message: 'despertares ausentes, fracionários ou fora de 0–100' }); }
+      else if (awakenings > 20) issues.push({ code: 'awakenings_suspect', severity: 'warning', message: 'número de despertares atípico' });
+      if (sleepHR === null || sleepHR < 30 || sleepHR > 250) { missing.push('FC do sono entre 30 e 250 bpm'); issues.push({ code: 'sleep_hr_invalid', severity: 'error', message: 'FC do sono ausente ou fora de 30–250 bpm' }); }
+      if (restingHR === null || restingHR < 20 || restingHR > 250) { missing.push('FCR entre 20 e 250 bpm'); issues.push({ code: 'rhr_invalid', severity: 'error', message: 'FCR ausente ou fora de 20–250 bpm' }); }
+      if (oxygen === null || oxygen < 50 || oxygen > 100) { missing.push('oxigenação entre 50% e 100%'); issues.push({ code: 'spo2_invalid', severity: 'error', message: 'oxigenação ausente ou fora de 50–100%' }); }
+
+      // Coerência entre total, estágios e janela.
+      if (deep !== null && hours !== null && deep > hours) {
+        missing.push('sono profundo coerente com o total');
+        issues.push({ code: 'deep_over_total', severity: 'error', message: 'sono profundo não pode superar o total dormido' });
+      }
+      var rem = number(source.rem_sleep);
+      var light = number(source.light_sleep);
+      if (rem !== null && hours !== null && (rem < 0 || rem > hours)) issues.push({ code: 'rem_invalid', severity: 'error', message: 'REM fora da duração total' });
+      if (light !== null && hours !== null && (light < 0 || light > hours)) issues.push({ code: 'light_invalid', severity: 'error', message: 'sono leve fora da duração total' });
+      if (deep !== null && rem !== null && hours !== null && deep + rem > hours + 0.01) issues.push({ code: 'stages_over_total', severity: 'error', message: 'profundo + REM superam o total dormido' });
+      var start = I ? I.timestamp(source.sleep_start) : { status: 'invalid', ms: null };
+      var end = I ? I.timestamp(source.sleep_end) : { status: 'invalid', ms: null };
+      var windowHours = null;
+      if (start.status === 'valid' && end.status === 'valid') {
+        windowHours = (end.ms - start.ms) / 3600000;
+        if (windowHours <= 0) windowHours += 24; // atravessa a meia-noite
+        if (!(windowHours > 0) || windowHours > 24) issues.push({ code: 'window_invalid', severity: 'error', message: 'janela de sono inválida' });
+        else if (hours !== null && Math.abs(windowHours - hours) > 1.5) issues.push({ code: 'window_mismatch', severity: 'warning', message: 'janela de sono difere da duração em mais de 1,5 h' });
+      }
+      if (coverageInfo.state === 'invalid') issues.push({ code: 'coverage_invalid', severity: 'error', message: coverageInfo.reason });
+      if (coverageInfo.state === 'insufficient') issues.push({ code: 'coverage_insufficient', severity: 'error', message: 'cobertura do sono abaixo de 50%; a pontuação não é calculada' });
+
+      var hasError = issues.some(function (i) { return i.severity === 'error'; });
+      if (hasError) {
+        return {
+          version: VERSION, formula: FORMULA, score: null, pillars: null,
+          available: available, missing: missing, issues: issues,
+          coverage: coverageInfo, estimated: estimated,
+          windowHours: windowHours === null ? null : round(windowHours, 2),
+          quality: 'unavailable', provisional: true,
+          reason: 'Pontuação de sono indisponível: ' + (issues.filter(function (i) { return i.severity === 'error'; }).map(function (i) { return i.message; }).join('; ')) + '.'
+        };
+      }
+
+      var delta = sleepHR - restingHR;
+      var pillars = {
+        duration: Math.min(hours / goal, 1) * PILLARS.duration.weight,
+        deepSleep: Math.min((deep / hours) / 0.22, 1) * PILLARS.deepSleep.weight,
+        stability: Math.max(PILLARS.stability.weight - awakenings * 3, 0),
+        cardiac: delta <= 2 ? 10 : delta <= 5 ? 7 : delta <= 10 ? 4 : 1,
+        oxygen: oxygen >= 95 ? 10 : oxygen >= 92 ? 6 : 2
+      };
+      var total = pillars.duration + pillars.deepSleep + pillars.stability + pillars.cardiac + pillars.oxygen;
+      var score = Math.max(0, Math.min(100, Math.round(total)));
+      var warnings = issues.filter(function (i) { return i.severity === 'warning'; });
+      var notes = [];
+      if (warnings.length) notes.push('Atenção: ' + warnings.map(function (i) { return i.message; }).join('; ') + '.');
+      if (coverageInfo.state === 'unknown') notes.push('Cobertura do sono não informada; ela não foi assumida como 100%.');
+      if (estimated) notes.push('Os dados foram marcados como estimados, não como medição validada.');
+      return {
+        version: VERSION, formula: FORMULA,
+        score: score, pillars: pillars,
+        available: available, missing: [], issues: issues,
+        coverage: coverageInfo, estimated: estimated,
+        windowHours: windowHours === null ? null : round(windowHours, 2),
+        quality: estimated ? 'estimated' : warnings.length ? 'suspect' : 'valid',
+        provisional: estimated || warnings.length > 0,
+        reason: notes.join(' ')
+      };
+    }
+
+    function calculate(metrics, sleepGoal, options) { return explain(metrics, sleepGoal, options).score; }
+
+    function selfTest() {
+      var base = { sleep_hours: 8, deep_sleep: 1.76, awakenings: 0, sleep_hr_bpm: 50, rhr_bpm: 50, spo2_avg: 97 };
+      var tests = [
+        ['Todos os pilares completos', {}, 8, 100],
+        ['Soma ponderada e arredondamento final', { sleep_hours: 6, deep_sleep: 0.66, awakenings: 2, sleep_hr_bpm: 54, spo2_avg: 93 }, 8, 65],
+        ['FC em +2 não penaliza', { sleep_hr_bpm: 52 }, 8, 100],
+        ['FC acima de +2 penaliza', { sleep_hr_bpm: 52.1 }, 8, 97],
+        ['SpO2 em 95 não penaliza', { spo2_avg: 95 }, 8, 100],
+        ['Sono profundo zero é válido', { deep_sleep: 0 }, 8, 75],
+        ['Sem meta é indisponível', {}, null, null],
+        ['Horas zero são ausência', { sleep_hours: 0, deep_sleep: 0 }, 8, null],
+        ['Profundo maior que total é inválido', { deep_sleep: 9 }, 8, null],
+        ['SpO2 acima de 100 é inválida', { spo2_avg: 100.1 }, 8, null],
+        ['SpO2 ausente não vira zero', { spo2_avg: null }, 8, null],
+        ['Despertares fracionários são inválidos', { awakenings: 1.5 }, 8, null],
+        ['Despertares ausentes são ausência', { awakenings: '' }, 8, null],
+        ['Números com vírgula', { sleep_hours: '8', deep_sleep: '1,76', awakenings: '0', spo2_avg: '97,5' }, '8', 100],
+        ['VFC não participa do sono', { hrv_ms: 0 }, 8, 100],
+        ['Cobertura baixa bloqueia pontuação', { sleep_coverage: 0.2 }, 8, null],
+        ['Cobertura desconhecida não vira 100%', {}, 8, 100],
+        ['Estimado é sinalizado', { sleep_estimated: true }, 8, 100],
+        ['REM coerente é aceito', { rem_sleep: 1.5 }, 8, 100],
+        ['REM maior que total é rejeitado', { rem_sleep: 9 }, 8, null]
+      ];
+      return tests.map(function (test) {
+        var source = Object.assign({}, base, test[1]);
+        var info = explain(source, test[2]);
+        var actual = info.score;
+        var passed = actual === test[3];
+        if (test[1].sleep_estimated && !info.provisional) passed = false;
+        if (test[1].sleep_coverage === undefined && info.coverage.state !== 'unknown') passed = false;
+        return { test: test[0], expected: test[3], actual: actual, passed: passed };
+      });
+    }
+
+    return Object.freeze({
+      VERSION: VERSION, FORMULA: FORMULA, PILLARS: PILLARS,
+      explain: explain, calculate: calculate, number: number, availabilityOf: availabilityOf, selfTest: selfTest
+    });
+  })();
+
+  /* ==========================================================================
+     RECUPERAÇÃO · performance-recovery@2
+     Regras de referência (explícitas e conservadoras):
+       - janela: somente os 30 dias civis anteriores ao dia avaliado;
+       - mínimo: 5 registros válidos e 7 dias cobertos na janela;
+       - dados fora da janela NÃO são usados como fallback silencioso;
+       - VFC zero é ausência; valores suspeitos não entram na referência;
+       - estatística robusta: mediana + MAD (com piso de 3 ms / 1 bpm);
+       - pontuação = 80 + 15·z na direção favorável, limitada a 0–100;
+       - pesos fixos 50% VFC, 25% FCR, 25% sono; sem redistribuição. Se um
+         componente obrigatório não tiver base válida, a pontuação fica
+         indisponível com motivo explícito.
+     ========================================================================== */
+  var Recovery = (function () {
+    var VERSION = 'performance-recovery@2';
+    var FORMULA = '80 + 15·z_normalizado · pesos fixos VFC 50% + FCR 25% + sono 25%';
+    var WINDOW_DAYS = 30;
+    var MIN_WINDOW_RECORDS = 5;
+    var MIN_WINDOW_SPAN_DAYS = 7;
+    var MAX_AGE_DAYS = 30;
+    var Z_BASE = 80;
+    var Z_FACTOR = 15;
+    var Z_MIN = 0;
+    var Z_MAX = 100;
+    var Z_CLAMP = 4;
+    var SD_FLOOR = Object.freeze({ hrv: 3.0, rhr: 1.0 });
+    var WEIGHTS = Object.freeze({ hrv: 0.5, rhr: 0.25, sleep: 0.25 });
+    var ZONES = Object.freeze({
+      green: { label: 'Verde', color: '#1aec03', min: 67 },
+      yellow: { label: 'Amarelo', color: '#ffde02', min: 34 },
+      red: { label: 'Vermelho', color: '#ca031b', min: 0 }
+    });
+
+    function timestamp(metric) {
+      if (I) {
+        var parsed = I.timestamp(metric && (metric.recorded_at || metric.recorded_on));
+        return parsed.status === 'valid' ? parsed.ms : null;
+      }
+      var time = metric && metric.recorded_at ? new Date(metric.recorded_at).getTime() : NaN;
+      return Number.isFinite(time) ? time : null;
+    }
+    function currentHrv(metric) {
+      if (I) {
+        var v = I.validateHrv(metric && metric.hrv_ms);
+        return { value: v.status === 'valid' ? v.value : null, state: v.status, reason: v.reason };
+      }
+      var n = number(metric && metric.hrv_ms);
+      return { value: n !== null && n > 0 && n <= 500 ? n : null, state: 'unknown', reason: '' };
+    }
+    function currentRhr(metric) {
+      if (I) {
+        var v = I.validateRhr(metric && metric.rhr_bpm);
+        return { value: v.status === 'valid' ? v.value : null, state: v.status, reason: v.reason };
+      }
+      var n = number(metric && metric.rhr_bpm);
+      return { value: n !== null && n >= 20 && n <= 250 ? n : null, state: 'unknown', reason: '' };
+    }
+    function currentSleep(metric) {
+      var n = number(metric && metric['sleep_%']);
+      if (n === null || !Number.isInteger(n) || n < 0 || n > 100) return { value: null, state: n === null ? 'missing' : 'invalid', reason: n === null ? 'pontuação de sono ausente' : 'pontuação de sono fora de 0–100' };
+      return { value: n, state: 'valid', reason: '' };
+    }
+
+    function mean(values) { return values.reduce(function (s, v) { return s + v; }, 0) / values.length; }
+
+    /* Estatística robusta: mediana e MAD. O MAD evita que uma única leitura
+       anormal domine a referência; o piso evita Z-scores explosivos. */
+    function stats(values, key) {
+      var clean = (values || []).filter(function (v) { return Number.isFinite(v); });
+      if (!clean.length) return null;
+      var center = median(clean);
+      var deviations = clean.map(function (v) { return Math.abs(v - center); });
+      var mad = median(deviations);
+      var robustSd = mad * 1.4826;
+      var floor = SD_FLOOR[key];
+      var sdUsed = Math.max(robustSd, floor === undefined ? 0 : floor);
+      var average = mean(clean);
+      var sampleSd = 0;
+      if (clean.length > 1) sampleSd = Math.sqrt(clean.reduce(function (s, v) { return s + Math.pow(v - average, 2); }, 0) / (clean.length - 1));
+      var outliers = clean.filter(function (v) { return Math.abs(v - center) > 3.5 * sdUsed; }).length;
+      return { n: clean.length, mean: average, median: center, sd: sampleSd, mad: mad, sdUsed: sdUsed, floored: robustSd < (floor || 0), outliers: outliers };
+    }
+    function zScore(value, baseline) {
+      if (!baseline || !Number.isFinite(value) || !(baseline.sdUsed > 0)) return null;
+      return clamp((value - baseline.median) / baseline.sdUsed, -Z_CLAMP, Z_CLAMP);
+    }
+    function fromZ(z, higherIsBetter) {
+      if (!Number.isFinite(z)) return null;
+      var favorable = higherIsBetter ? z : -z;
+      return clamp(Z_BASE + favorable * Z_FACTOR, Z_MIN, Z_MAX);
+    }
+    function zoneOf(score) {
+      if (!Number.isFinite(score)) return null;
+      if (score >= ZONES.green.min) return 'green';
+      if (score >= ZONES.yellow.min) return 'yellow';
+      return 'red';
+    }
+
+    /* Referência estritamente anterior ao dia avaliado, dentro de 30 dias.
+       Sem fallback para registros antigos: histórico curto é "insufficient". */
+    function baselineRecords(history, current, options) {
+      var now = timestamp(current);
+      if (now === null) return { records: [], prior: 0, excludedOld: 0, state: 'invalid', provisional: false, source: 'none', withinWindow: 0, spanDays: 0, reason: 'data do registro atual inválida' };
+      var dayStart = new Date(now); dayStart.setHours(0, 0, 0, 0);
+      var limit = dayStart.getTime() - MAX_AGE_DAYS * DAY_MS;
+      var seen = Object.create(null);
+      var valid = [];
+      var excludedOld = 0, sameDay = 0, future = 0, invalid = 0;
+      (history || []).forEach(function (m) {
+        if (!m || (current && m.id !== undefined && m.id === current.id)) return;
+        var time = timestamp(m);
+        if (time === null) { invalid += 1; return; }
+        if (time > now) { future += 1; return; }
+        if (time >= dayStart.getTime()) { sameDay += 1; return; }
+        if (time < limit) { excludedOld += 1; return; }
+        var key = String(m.id === undefined ? time : m.id);
+        if (seen[key]) return;
+        seen[key] = true;
+        valid.push({ metric: m, time: time });
+      });
+      valid.sort(function (a, b) { return a.time - b.time; });
+      var spanDays = valid.length > 1 ? (valid[valid.length - 1].time - valid[0].time) / DAY_MS : 0;
+      var state = 'usable';
+      var reason = '';
+      if (valid.length === 0) { state = 'none'; reason = 'nenhum registro anterior dentro da janela de 30 dias'; }
+      else if (valid.length < MIN_WINDOW_RECORDS) { state = 'insufficient'; reason = 'apenas ' + valid.length + ' registro(s) anteriores; mínimo ' + MIN_WINDOW_RECORDS; }
+      else if (spanDays < MIN_WINDOW_SPAN_DAYS) { state = 'insufficient'; reason = 'histórico abrange ' + round(spanDays, 1) + ' dia(s); mínimo ' + MIN_WINDOW_SPAN_DAYS; }
+      return {
+        records: valid.map(function (v) { return v.metric; }),
+        prior: valid.length, excludedOld: excludedOld, sameDay: sameDay, future: future, invalid: invalid,
+        state: state, usable: state === 'usable', provisional: false,
+        source: state === 'usable' ? 'window' : 'insufficient',
+        withinWindow: valid.length,
+        spanDays: round(spanDays, 1),
+        windowDays: WINDOW_DAYS,
+        reason: reason
+      };
+    }
+
+    function component(key, label, current, baseline, higherIsBetter) {
+      var base = {
+        key: key, label: label, weight: WEIGHTS[key], available: false,
+        current: current.value, z: null, score: null, baseline: baseline,
+        weightEffective: 0, status: 'unavailable', reason: ''
+      };
+      if (current.value === null) { base.reason = current.reason || 'medição atual ausente'; base.status = current.state === 'invalid' ? 'invalid' : 'missing'; return base; }
+      if (!baseline || !baseline.usable) { base.reason = baseline ? baseline.reason : 'linha de base indisponível'; base.status = 'baseline_insufficient'; return base; }
+      if (baseline.n < MIN_WINDOW_RECORDS) { base.reason = 'série válida insuficiente (' + baseline.n + ')'; base.status = 'baseline_insufficient'; return base; }
+      var z = zScore(current.value, baseline);
+      if (z === null) { base.reason = 'não foi possível calcular o desvio'; base.status = 'baseline_insufficient'; return base; }
+      base.available = true; base.z = round(z, 2); base.score = round(fromZ(z, higherIsBetter), 1);
+      base.weightEffective = WEIGHTS[key]; base.status = 'available';
+      return base;
+    }
+
+    function explain(history, currentMetric, options) {
+      var opts = options || {};
+      var current = currentMetric || (history && history[0]) || null;
+      if (!current) {
+        return {
+          version: VERSION, formula: FORMULA, score: null, zone: null, zoneLabel: null, color: null,
+          provisional: true, baselineRecords: 0, baselineSource: 'none', baseline: { state: 'none', usable: false }, withinWindow: 0,
+          components: null, availableComponents: [], missing: ['registro'], reason: 'Nenhum registro disponível.',
+          snapshot: { state: 'missing', usable: false, reason: 'sem registro' }
+        };
+      }
+      if (timestamp(current) === null) {
+        return {
+          version: VERSION, formula: FORMULA, score: null, zone: null, zoneLabel: null, color: null,
+          provisional: true, baselineRecords: 0, baselineSource: 'none', baseline: { state: 'invalid', usable: false }, withinWindow: 0,
+          components: null, availableComponents: [], missing: ['data válida'], reason: 'A data do registro é inválida; a recuperação não pode ser calculada.',
+          snapshot: { state: 'invalid', usable: false, reason: 'data inválida' }
+        };
+      }
+
+      var baseline = baselineRecords(history, current, opts);
+      var hrvCurrent = currentHrv(current);
+      var rhrCurrent = currentRhr(current);
+      var sleepCurrent = currentSleep(current);
+      var hrvValues = baseline.records.map(function (m) { return currentHrv(m).value; }).filter(function (v) { return v !== null; });
+      var rhrValues = baseline.records.map(function (m) { return currentRhr(m).value; }).filter(function (v) { return v !== null; });
+      var hrvBaseline = stats(hrvValues, 'hrv');
+      var rhrBaseline = stats(rhrValues, 'rhr');
+      if (hrvBaseline) hrvBaseline.usable = baseline.usable && hrvBaseline.n >= MIN_WINDOW_RECORDS;
+      if (rhrBaseline) rhrBaseline.usable = baseline.usable && rhrBaseline.n >= MIN_WINDOW_RECORDS;
+
+      var hrvComponent = component('hrv', 'VFC', hrvCurrent, hrvBaseline, true);
+      var rhrComponent = component('rhr', 'FCR', rhrCurrent, rhrBaseline, false);
+      var sleepComponent = {
+        key: 'sleep', label: 'Sono', weight: WEIGHTS.sleep, available: sleepCurrent.value !== null,
+        current: sleepCurrent.value, z: null, score: sleepCurrent.value,
+        baseline: null, weightEffective: sleepCurrent.value !== null ? WEIGHTS.sleep : 0,
+        status: sleepCurrent.value !== null ? 'available' : sleepCurrent.state,
+        reason: sleepCurrent.value === null ? sleepCurrent.reason : 'pontuação de sono do registro; não usa linha de base'
+      };
+      var components = [hrvComponent, rhrComponent, sleepComponent];
+      var available = components.filter(function (c) { return c.available; });
+      var missing = components.filter(function (c) { return !c.available; }).map(function (c) { return c.key; });
+      var stored = number(current.recovery_pct);
+      var snapshot = I ? I.snapshotState(stored, null, opts.storedVersion, VERSION) : { state: 'unknown', usable: false, reason: '' };
+
+      var baseResult = {
+        version: VERSION, formula: FORMULA,
+        baselineRecords: baseline.prior, baselineSource: baseline.state,
+        baseline: {
+          state: baseline.state, usable: baseline.usable, records: baseline.prior, spanDays: baseline.spanDays,
+          windowDays: WINDOW_DAYS, excludedOld: baseline.excludedOld, sameDay: baseline.sameDay,
+          future: baseline.future, invalid: baseline.invalid, reason: baseline.reason
+        },
+        withinWindow: baseline.withinWindow,
+        components: components,
+        availableComponents: available.map(function (c) { return c.key; }),
+        missing: missing,
+        weights: WEIGHTS,
+        effectiveWeights: available.reduce(function (acc, c) { acc[c.key] = c.weight; return acc; }, {}),
+        sleepVersionUnknown: true,
+        provisional: true
+      };
+
+      if (available.length !== components.length) {
+        var reasons = components.filter(function (c) { return !c.available; }).map(function (c) { return c.label + ': ' + c.reason; });
+        return Object.assign(baseResult, {
+          score: null, zone: null, zoneLabel: null, color: null, snapshot: snapshot,
+          reason: 'Recuperação indisponível. ' + reasons.join('; ') + '. A pontuação não é calculada nem redistribuída sem base suficiente.'
+        });
+      }
+
+      var raw = components.reduce(function (sum, c) { return sum + c.score * c.weight; }, 0);
+      var score = Math.round(clamp(raw, 0, 100));
+      var zone = ZONES[zoneOf(score)];
+      var notes = [];
+      if (baseline.state !== 'usable') notes.push('Linha de base insuficiente: ' + baseline.reason + '.');
+      if (hrvBaseline && hrvBaseline.outliers) notes.push(hrvBaseline.outliers + ' leitura(s) atípica(s) da VFC não dominam a referência (mediana/MAD).');
+      if (rhrBaseline && rhrBaseline.outliers) notes.push(rhrBaseline.outliers + ' leitura(s) atípica(s) de FCR não dominam a referência (mediana/MAD).');
+      notes.push('Índice informativo interno; não é diagnóstico nem validação fisiológica.');
+      return Object.assign(baseResult, {
+        score: score,
+        zone: zoneOf(score), zoneLabel: zone.label, color: zone.color,
+        provisional: false,
+        stored: stored,
+        snapshot: snapshot,
+        reason: notes.join(' ')
+      });
+    }
+
+    function calculate(history, currentMetric, options) { return explain(history, currentMetric, options).score; }
+
+    function selfTest() {
+      var today = new Date(2026, 4, 20, 8).getTime();
+      function rec(dayOffset, values) { return Object.assign({ id: 'r' + dayOffset, recorded_at: new Date(today + dayOffset * DAY_MS).toISOString() }, values); }
+      function validHistory() { var out = []; for (var i = -10; i <= -1; i++) out.push(rec(i, { hrv_ms: 60, rhr_bpm: 50, 'sleep_%': 80 })); return out; }
+      var current = { id: 'today', recorded_at: new Date(today).toISOString(), hrv_ms: 60, rhr_bpm: 50, 'sleep_%': 80 };
+      var history = validHistory();
+      var good = explain(history, current);
+      var noHrv = explain(history, Object.assign({}, current, { hrv_ms: 0 }));
+      var shortHistory = explain(history.slice(0, 3), current);
+      var oldHistory = history.map(function (m) { return Object.assign({}, m, { recorded_at: new Date(today - 60 * DAY_MS).toISOString() }); });
+      var zeroBaseline = explain(oldHistory, current);
+      var noSleep = explain(history, Object.assign({}, current, { 'sleep_%': null }));
+      var outlier = history.slice(); outlier[0] = Object.assign({}, outlier[0], { hrv_ms: 400 });
+      var outlierInfo = explain(outlier, current);
+      var tests = [
+        ['Base suficiente calcula 80 quando tudo está na mediana', good.score === 80],
+        ['Base suficiente é sinalizada', good.baseline.state === 'usable' && good.baseline.records === 10],
+        ['VFC zero é ausência, não referência', noHrv.score === null && noHrv.missing.indexOf('hrv') >= 0],
+        ['Histórico curto não calcula pontuação', shortHistory.score === null && shortHistory.baseline.state === 'insufficient'],
+        ['Dados antigos não viram fallback', zeroBaseline.score === null && zeroBaseline.baseline.state === 'none'],
+        ['Sono ausente não é redistribuído', noSleep.score === null && noSleep.missing.indexOf('sleep') >= 0],
+        ['Sem score não há zona', good.score !== null ? (noSleep.zone === null) : true],
+        ['Pesos fixos somam 1', WEIGHTS.hrv + WEIGHTS.rhr + WEIGHTS.sleep === 1],
+        ['Um outlier não domina a mediana', Math.abs(outlierInfo.score - good.score) <= 15],
+        ['VFC zero não aparece na linha de base', explain(history.concat([rec(-11, { hrv_ms: 0, rhr_bpm: 50 })]), current).score !== null],
+        ['Pontuação sempre dentro de 0–100', [good, outlierInfo].every(function (x) { return x.score === null || (x.score >= 0 && x.score <= 100); })],
+        ['Versão exposta', VERSION === 'performance-recovery@2'],
+        ['Motivo presente quando indisponível', typeof shortHistory.reason === 'string' && shortHistory.reason.length > 0],
+        ['Snapshot divergente é detectado', I ? I.snapshotState(90, good.score, VERSION, VERSION).usable === false : true]
+      ];
+      return tests.map(function (t) { return { test: t[0], passed: Boolean(t[1]) }; });
+    }
+
+    return Object.freeze({
+      VERSION: VERSION, FORMULA: FORMULA, ZONES: ZONES, WEIGHTS: WEIGHTS,
+      WINDOW_DAYS: WINDOW_DAYS, MIN_WINDOW_RECORDS: MIN_WINDOW_RECORDS,
+      MIN_WINDOW_SPAN_DAYS: MIN_WINDOW_SPAN_DAYS, MAX_AGE_DAYS: MAX_AGE_DAYS,
+      SD_FLOOR: SD_FLOOR, Z_BASE: Z_BASE, Z_FACTOR: Z_FACTOR, Z_MIN: Z_MIN, Z_MAX: Z_MAX,
+      explain: explain, calculate: calculate, zoneOf: zoneOf, fromZ: fromZ, stats: stats,
+      baselineRecords: baselineRecords, selfTest: selfTest
+    });
+  })();
+
+  global.PerformanceSleep = Sleep;
+  global.PerformanceRecovery = Recovery;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
     // Public browser key only. Access to rows remains protected by Supabase RLS.
     window.PERFORMANCE_ELITE_SUPABASE = Object.freeze({
       url: 'https://gvizaofokjttsjdizofz.supabase.co',
       publishableKey: 'sb_publishable_ZipweSr3tT0UUOw0CV8J8g_aVelH3lS'
     });
   </script>
-  <script id="performance-core-module">
-    /* Gerado de src/lib/inline-core.ts (validation + sleep + recovery) via scripts/sync-core-inline.mjs */
-    "use strict";
-    (() => {
-      // src/lib/validation.ts
-      function toNumber(raw) {
-        if (raw === null || raw === void 0 || raw === "") return null;
-        if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-        if (typeof raw !== "string") return null;
-        const txt = raw.trim().replace(",", ".");
-        if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(txt)) return null;
-        const n = Number(txt);
-        return Number.isFinite(n) ? n : null;
-      }
-      function toInteger(raw) {
-        const n = toNumber(raw);
-        if (n === null) return null;
-        if (!Number.isInteger(n)) return null;
-        return n;
-      }
-      function clamp(n, lo, hi) {
-        return Math.min(hi, Math.max(lo, n));
-      }
-      function parseTimestamp(raw) {
-        if (raw === null || raw === void 0 || raw === "") return null;
-        if (typeof raw === "number") {
-          return Number.isFinite(raw) && raw > 0 && raw < 41024448e5 ? raw : null;
-        }
-        if (typeof raw === "string") {
-          if (/^\d+$/.test(raw)) {
-            const n = Number(raw);
-            if (Number.isFinite(n) && n > 0 && n < 41024448e5) return n;
-          }
-          const t = Date.parse(raw);
-          return Number.isFinite(t) ? t : null;
-        }
-        if (raw instanceof Date) {
-          const t = raw.getTime();
-          return Number.isFinite(t) ? t : null;
-        }
-        return null;
-      }
-      function validateHeartRate(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "FC ausente ou não numérica.", kind: "missing" };
-        if (!Number.isFinite(n) || n < 30 || n > 250) {
-          return { ok: false, value: null, reason: "FC fora do intervalo fisiológico (30–250 bpm).", kind: "out_of_range" };
-        }
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateRhr(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "FCR ausente.", kind: "missing" };
-        if (n < 30 || n > 120) {
-          return { ok: false, value: null, reason: "FCR fora do intervalo 30–120 bpm.", kind: "out_of_range" };
-        }
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateHrv(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "VFC (RMSSD) ausente.", kind: "missing" };
-        if (!Number.isFinite(n) || n <= 0 || n > 500) {
-          return { ok: false, value: null, reason: "VFC fora do intervalo (0 < RMSSD ≤ 500 ms).", kind: "out_of_range" };
-        }
-        if (n < 5) return { ok: false, value: null, reason: "VFC fisiologicamente suspeita (< 5 ms).", kind: "invalid" };
-        if (n > 250) return { ok: true, value: n, kind: "suspicious", note: "VFC acima de 250 ms: possível erro de sensor, mantida com ressalva." };
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateSpo2(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "SpO2 ausente.", kind: "missing" };
-        if (n < 70 || n > 100) return { ok: false, value: null, reason: "SpO2 fora do intervalo 70–100%.", kind: "out_of_range" };
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateSleepHours(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "Horas de sono ausentes.", kind: "missing" };
-        if (n <= 0 || n > 24) return { ok: false, value: null, reason: "Horas de sono fora de 0–24h.", kind: "out_of_range" };
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateAwakenings(raw) {
-        const n = toInteger(raw);
-        if (n === null) return { ok: false, value: null, reason: "Nº de despertares ausente.", kind: "missing" };
-        if (n < 0 || n > 100) return { ok: false, value: null, reason: "Nº de despertares fora de 0–100.", kind: "out_of_range" };
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateDeepSleep(hours, deepRaw) {
-        const n = toNumber(deepRaw);
-        if (n === null) return { ok: false, value: null, reason: "Sono profundo ausente.", kind: "missing" };
-        if (n < 0 || n > 24) return { ok: false, value: null, reason: "Sono profundo fora de 0–24h.", kind: "out_of_range" };
-        if (hours !== null && n > hours + 0.01) {
-          return { ok: false, value: null, reason: "Sono profundo não pode exceder o total.", kind: "invalid" };
-        }
-        return { ok: true, value: n, kind: "valid" };
-      }
-      function validateSleepPercent(raw) {
-        const n = toNumber(raw);
-        if (n === null) return { ok: false, value: null, reason: "Pontuação do sono ausente.", kind: "missing" };
-        if (n < 0 || n > 100) return { ok: false, value: null, reason: "Pontuação do sono fora de 0–100.", kind: "out_of_range" };
-        return { ok: true, value: n, kind: "valid" };
-      }
-
-      // src/lib/sleep.ts
-      var SLEEP_VERSION = "sleep@2";
-      function parseNumber(raw) {
-        return toNumber(raw);
-      }
-      function mkComp(name, unit, res, note) {
-        if (res.ok) {
-          return {
-            available: true,
-            value: res.value,
-            unit,
-            quality: res.kind,
-            source: name,
-            note: res.note || note
-          };
-        }
-        return {
-          available: false,
-          value: null,
-          unit,
-          quality: res.kind === "out_of_range" || res.kind === "invalid" ? "suspicious" : "missing",
-          source: name,
-          note: res.reason
-        };
-      }
-      function explain(metrics, sleepGoal) {
-        const src = metrics || {};
-        const goalRaw = toNumber(sleepGoal);
-        const goal = goalRaw !== null && goalRaw > 0 && goalRaw <= 24 ? goalRaw : null;
-        function provided(key) {
-          return Object.prototype.hasOwnProperty.call(src, key) && src[key] !== null && src[key] !== void 0 && src[key] !== "";
-        }
-        const hoursSupplied = provided("sleep_hours");
-        const deepSupplied = provided("deep_sleep");
-        const awkSupplied = provided("awakenings");
-        const sleepHrSupplied = provided("sleep_hr_bpm");
-        const rhrSupplied = provided("rhr_bpm");
-        const o2Supplied = provided("spo2_avg");
-        const hoursRes = validateSleepHours(src.sleep_hours);
-        const hours = hoursRes.ok ? hoursRes.value : null;
-        const deepRes = hours !== null ? validateDeepSleep(hours, src.deep_sleep) : { ok: false, value: null, reason: "Sono profundo depende do total de horas.", kind: "missing" };
-        const deep = deepRes.ok ? deepRes.value : null;
-        const awkRes = validateAwakenings(src.awakenings);
-        const awakenings = awkRes.ok ? awkRes.value : null;
-        const sleepHrRes = validateHeartRate(src.sleep_hr_bpm);
-        const sleepHR = sleepHrRes.ok ? sleepHrRes.value : null;
-        const rhrRes = validateRhr(src.rhr_bpm);
-        const restingHR = rhrRes.ok ? rhrRes.value : null;
-        const o2Res = validateSpo2(src.spo2_avg);
-        const oxygen = o2Res.ok ? o2Res.value : null;
-        const invalidSupplied = [];
-        if (hoursSupplied && !hoursRes.ok) invalidSupplied.push("horas de sono inválidas (" + hoursRes.reason + ")");
-        if (deepSupplied && !deepRes.ok) invalidSupplied.push("sono profundo inválido (" + deepRes.reason + ")");
-        if (awkSupplied && !awkRes.ok) invalidSupplied.push("despertares inválidos (" + awkRes.reason + ")");
-        if (sleepHrSupplied && !sleepHrRes.ok) invalidSupplied.push("FC do sono inválida (" + sleepHrRes.reason + ")");
-        if (rhrSupplied && !rhrRes.ok) invalidSupplied.push("FCR inválida (" + rhrRes.reason + ")");
-        if (o2Supplied && !o2Res.ok) invalidSupplied.push("SpO2 inválida (" + o2Res.reason + ")");
-        if (invalidSupplied.length) {
-          return {
-            version: SLEEP_VERSION,
-            score: null,
-            pillars: null,
-            reason: "Pontuação indisponível: " + invalidSupplied.join("; ") + ".",
-            components: {
-              duration: mkComp("duration", "h", hoursRes),
-              deepSleep: mkComp("deep", "h", deepRes),
-              stability: mkComp("awakenings", "x", awkRes),
-              cardiac: sleepHR !== null && restingHR !== null ? { available: true, value: sleepHR - restingHR, unit: "bpm", quality: "valid", source: "sleep_hr_vs_rhr" } : { available: false, value: null, unit: "bpm", quality: "missing", source: "cardiac" },
-              oxygen: mkComp("spo2", "%", o2Res)
-            },
-            coverage: 0,
-            partial: false,
-            estimated: false,
-            suspicious: true
-          };
-        }
-        const components = {
-          duration: mkComp("duration", "h", hoursRes),
-          deepSleep: mkComp("deep", "h", deepRes),
-          stability: mkComp("awakenings", "x", awkRes),
-          cardiac: sleepHR !== null && restingHR !== null ? { available: true, value: sleepHR - restingHR, unit: "bpm", quality: "valid", source: "sleep_hr_vs_rhr" } : sleepHR !== null && restingHR === null ? { available: false, value: null, unit: "bpm", quality: "missing", source: "cardiac", note: "FCR ausente; componente cardíaco não pode ser calculado." } : { available: false, value: null, unit: "bpm", quality: "missing", source: "cardiac", note: "FC do sono ou FCR ausentes." },
-          oxygen: mkComp("spo2", "%", o2Res)
-        };
-        const available = [];
-        const missing = [];
-        const flags = { suspicious: false, estimated: false };
-        if (goal === null) missing.push("meta de sono (1–24 h)");
-        if (hours === null) missing.push("horas de sono válidas (>0)");
-        else available.push("duration");
-        if (deep === null) missing.push("sono profundo (0–24 h, ≤ total)");
-        else available.push("deepSleep");
-        if (awakenings === null) missing.push("número inteiro de despertares ≥ 0");
-        else available.push("stability");
-        if (components.cardiac.available) available.push("cardiac");
-        else missing.push("FC do sono e FCR válidas");
-        if (oxygen === null) missing.push("oxigenação (SpO2 70–100%)");
-        else available.push("oxygen");
-        if (!goal) flags.suspicious = true;
-        if ([hoursRes, deepRes, awkRes, sleepHrRes, rhrRes, o2Res].some((r) => r && !r.ok && r.kind !== "missing")) flags.suspicious = true;
-        if (available.length < 5) {
-          if (available.length < 3) {
-            return {
-              version: SLEEP_VERSION,
-              score: null,
-              pillars: null,
-              reason: "Pontuação indisponível: " + missing.join("; ") + ".",
-              components,
-              coverage: available.length / 5,
-              partial: false,
-              estimated: false,
-              suspicious: flags.suspicious
-            };
-          }
-        }
-        const effGoal = goal ?? 8;
-        const delta = (sleepHR ?? 0) - (restingHR ?? 0);
-        const pillars = {
-          duration: components.duration.available ? Math.min(hours / effGoal, 1) * 40 : 0,
-          deepSleep: components.deepSleep.available && hours !== null ? Math.min(deep / hours / 0.22, 1) * 25 : 0,
-          stability: components.stability.available ? Math.max(15 - awakenings * 3, 0) : 0,
-          cardiac: components.cardiac.available ? delta <= 2 ? 10 : delta <= 5 ? 7 : delta <= 10 ? 4 : 1 : 0,
-          oxygen: components.oxygen.available ? oxygen >= 95 ? 10 : oxygen >= 92 ? 6 : 2 : 0
-        };
-        const FULL_WEIGHTS = {
-          duration: 40,
-          deepSleep: 25,
-          stability: 15,
-          cardiac: 10,
-          oxygen: 10
-        };
-        let totalWeight = 0, raw = 0;
-        Object.keys(FULL_WEIGHTS).forEach((k) => {
-          if (k === "duration" && components.duration.available || k === "deepSleep" && components.deepSleep.available || k === "stability" && components.stability.available || k === "cardiac" && components.cardiac.available || k === "oxygen" && components.oxygen.available) {
-            totalWeight += FULL_WEIGHTS[k];
-            raw += pillars[k];
-          }
-        });
-        const score = totalWeight > 0 ? Math.round(clamp(raw * (100 / totalWeight), 0, 100)) : null;
-        const reasonParts = [];
-        if (available.length < 5) reasonParts.push(`Cálculo parcial com ${available.length} de 5 pilares.`);
-        if (goal === null) reasonParts.push("Meta de sono não informada; usando 8 h como referência.");
-        if (flags.suspicious) reasonParts.push("Há componentes inválidos ou suspeitos: verifique os dados.");
-        return {
-          version: SLEEP_VERSION,
-          score,
-          pillars,
-          reason: reasonParts.join(" "),
-          components,
-          coverage: available.length / 5,
-          partial: available.length < 5,
-          estimated: flags.estimated,
-          suspicious: flags.suspicious
-        };
-      }
-      function calculate(metrics, sleepGoal) {
-        return explain(metrics, sleepGoal).score;
-      }
-      function selfTest() {
-        const base = {
-          sleep_hours: 8,
-          deep_sleep: 1.76,
-          awakenings: 0,
-          sleep_hr_bpm: 50,
-          rhr_bpm: 50,
-          spo2_avg: 97
-        };
-        const cases = [
-          ["Máximo", {}, 8, 100],
-          ["Teto duração/profundo", { sleep_hours: 10, deep_sleep: 3 }, 8, 100],
-          ["Soma ponderada típica", { sleep_hours: 6, deep_sleep: 0.66, awakenings: 2, sleep_hr_bpm: 54, spo2_avg: 93 }, 8, 65],
-          ["FC abaixo da FCR dá 10 no cardíaco", { sleep_hr_bpm: 45 }, 8, 100],
-          ["Penalidade cardíaca > +2", { sleep_hr_bpm: 52.1 }, 8, 97],
-          ["Sono profundo zero é válido", { deep_sleep: 0 }, 8, 75],
-          ["Profundo > total → nulo", { deep_sleep: 9 }, 8, null],
-          ["Horas zero → nulo", { sleep_hours: 0, deep_sleep: 0 }, 8, null],
-          ["HRV/SpO2 não é aqui", {}, 8, 100],
-          ["SpO2 94,9", { spo2_avg: 94.9 }, 8, 96],
-          ["SpO2 91,9", { spo2_avg: 91.9 }, 8, 92],
-          ["Despertares negativos → nulo", { awakenings: -1 }, 8, null],
-          ["Despertares fracionados → nulo", { awakenings: 1.5 }, 8, null],
-          ["Vírgula como decimal", { deep_sleep: "1,76" }, 8, 100],
-          ["Sem meta → usa 8 h de referência", {}, null, 100],
-          ["FC do sono 0 fornecida → inválida (nulo)", { sleep_hr_bpm: 0 }, 8, null],
-          // Cobertura mínima de 3 pilares para dar score.
-          ["Só duração → nulo", { sleep_hours: 8, deep_sleep: null, awakenings: null, sleep_hr_bpm: null, rhr_bpm: null, spo2_avg: null }, 8, null],
-          [
-            "Duração + profundo + estabilidade (sem cardíaco/SpO2) → parcial (3 pilares)",
-            { sleep_hr_bpm: null, rhr_bpm: null, spo2_avg: null },
-            8,
-            100
-          ]
-        ];
-        return cases.map((c) => {
-          const merged = { ...base, ...c[1] };
-          for (const k of Object.keys(c[1])) if (c[1][k] === null) delete merged[k];
-          const got = calculate(merged, c[2]);
-          return { test: c[0], expected: c[3], actual: got, passed: got === c[3] };
-        });
-      }
-
-      // src/lib/recovery.ts
-      var RECOVERY_VERSION = "recovery@2";
-      var WINDOW_DAYS = 30;
-      var MIN_WINDOW_RECORDS = 5;
-      var MIN_TOTAL_HISTORY = 3;
-      var DAY_MS = 864e5;
-      var Z_BASE = 80;
-      var Z_FACTOR = 15;
-      var Z_MIN = 0;
-      var Z_MAX = 100;
-      var SD_FLOOR = Object.freeze({ hrv: 3, rhr: 1 });
-      var WEIGHTS = Object.freeze({ hrv: 0.5, rhr: 0.25, sleep: 0.25 });
-      var ZONES = Object.freeze({
-        green: { label: "Verde", color: "#1aec03", min: 67 },
-        yellow: { label: "Amarelo", color: "#ffde02", min: 34 },
-        red: { label: "Vermelho", color: "#ca031b", min: 0 }
-      });
-      function validHrvWrap(v) {
-        return validateHrv(v);
-      }
-      function validRhrWrap(v) {
-        return validateRhr(v);
-      }
-      function validSleepWrap(v) {
-        return validateSleepPercent(v);
-      }
-      function mean(values) {
-        return values.reduce((s, v) => s + v, 0) / values.length;
-      }
-      function stats(values, key) {
-        const clean = values.filter((v) => typeof v === "number" && Number.isFinite(v));
-        if (!clean.length) return null;
-        const avg = mean(clean);
-        let variance = 0;
-        if (clean.length > 1) {
-          variance = clean.reduce((s, v) => s + Math.pow(v - avg, 2), 0) / (clean.length - 1);
-        }
-        const sd = Math.sqrt(variance);
-        const floor = SD_FLOOR[key];
-        return {
-          n: clean.length,
-          mean: avg,
-          sd,
-          sdUsed: Math.max(sd, floor),
-          floored: sd < floor
-        };
-      }
-      function zScore(value, baseline) {
-        if (!baseline || !(baseline.sdUsed > 0) || !Number.isFinite(value)) return 0;
-        return (value - baseline.mean) / baseline.sdUsed;
-      }
-      function scoreFromZ(z, higherIsBetter) {
-        const favorable = higherIsBetter ? z : -z;
-        return clamp(Z_BASE + favorable * Z_FACTOR, Z_MIN, Z_MAX);
-      }
-      function zoneOf(score) {
-        if (score === null || !Number.isFinite(score)) return null;
-        if (score >= ZONES.green.min) return "green";
-        if (score >= ZONES.yellow.min) return "yellow";
-        return "red";
-      }
-      function recordTs(m) {
-        if (!m) return null;
-        return parseTimestamp(m.recorded_at);
-      }
-      function countValid(records, key) {
-        let n = 0;
-        for (const m of records) {
-          const raw = key === "hrv" ? m.hrv_ms : m.rhr_bpm;
-          const res = key === "hrv" ? validHrvWrap(raw) : validRhrWrap(raw);
-          if (res.ok) n++;
-        }
-        return n;
-      }
-      function baselineRecords(history, current) {
-        const now = current ? recordTs(current) : null;
-        if (now === null) {
-          return {
-            records: [],
-            source: "none",
-            withinWindow: 0,
-            nValidHrv: 0,
-            nValidRhr: 0,
-            sufficientForHrv: false,
-            sufficientForRhr: false,
-            sufficientForHrvRhr: false,
-            note: "Registro atual sem timestamp válido."
-          };
-        }
-        const currId = current ? current.id : void 0;
-        const prior = (history || []).filter((m) => {
-          const t = recordTs(m);
-          if (!t) return false;
-          if (currId !== void 0 && m.id !== void 0 && String(m.id) === String(currId)) return false;
-          return t < now;
-        }).sort((a, b) => recordTs(a) - recordTs(b));
-        const build = (list, src, note) => {
-          const recent2 = list.filter((m) => now - recordTs(m) <= WINDOW_DAYS * DAY_MS);
-          const nH = countValid(list, "hrv");
-          const nR = countValid(list, "rhr");
-          const nHRecent = countValid(recent2, "hrv");
-          const nRRecent = countValid(recent2, "rhr");
-          const sH = src === "window" ? nHRecent >= MIN_WINDOW_RECORDS : nH >= MIN_TOTAL_HISTORY;
-          const sR = src === "window" ? nRRecent >= MIN_WINDOW_RECORDS : nR >= MIN_TOTAL_HISTORY;
-          return {
-            records: list,
-            source: src,
-            withinWindow: recent2.length,
-            nValidHrv: nH,
-            nValidRhr: nR,
-            sufficientForHrv: sH,
-            sufficientForRhr: sR,
-            sufficientForHrvRhr: sH && sR,
-            note
-          };
-        };
-        if (!prior.length) {
-          return {
-            records: [],
-            source: "current",
-            withinWindow: 0,
-            nValidHrv: 0,
-            nValidRhr: 0,
-            sufficientForHrv: false,
-            sufficientForRhr: false,
-            sufficientForHrvRhr: false,
-            note: "Sem histórico anterior; só existe o dia corrente."
-          };
-        }
-        const recent = prior.filter((m) => now - recordTs(m) <= WINDOW_DAYS * DAY_MS);
-        if (recent.length >= MIN_WINDOW_RECORDS) return build(recent, "window");
-        if (prior.length >= MIN_TOTAL_HISTORY) {
-          return build(
-            prior,
-            "fallback",
-            `Histórico curto na janela de ${WINDOW_DAYS} dias (${recent.length} < ${MIN_WINDOW_RECORDS}); usando ${prior.length} registros anteriores disponíveis.`
-          );
-        }
-        return build(
-          prior,
-          "insufficient",
-          `Histórico insuficiente: ${prior.length} registro(s) anterior(es), menos que ${MIN_TOTAL_HISTORY}.`
-        );
-      }
-      function componentHrv(currentValue, baseline, currentQuality, note) {
-        const base = baseline.sufficientForHrv ? stats(baseline.records.map((m) => {
-          const r = validHrvWrap(m.hrv_ms);
-          return r.ok ? r.value : null;
-        }), "hrv") : null;
-        if (!baseline.sufficientForHrv) {
-          return {
-            key: "hrv",
-            label: "VFC",
-            available: true,
-            value: currentValue,
-            weight: WEIGHTS.hrv,
-            score: null,
-            z: null,
-            quality: "baseline_insufficient",
-            baselineN: baseline.nValidHrv,
-            baselineSource: baseline.source,
-            reason: "VFC disponível no dia, mas o histórico anterior tem " + baseline.nValidHrv + " registro(s) válidos — o mínimo são " + MIN_TOTAL_HISTORY + " (ou " + MIN_WINDOW_RECORDS + " na janela de " + WINDOW_DAYS + " dias)."
-          };
-        }
-        const z = base ? zScore(currentValue, base) : 0;
-        return {
-          key: "hrv",
-          label: "VFC",
-          available: true,
-          value: currentValue,
-          weight: WEIGHTS.hrv,
-          score: scoreFromZ(z, true),
-          z,
-          quality: currentQuality,
-          baselineN: base?.n ?? 0,
-          baselineSource: baseline.source,
-          baselineMean: base?.mean,
-          baselineSdUsed: base?.sdUsed,
-          note
-        };
-      }
-      function componentRhr(currentValue, baseline, currentQuality) {
-        const base = baseline.sufficientForRhr ? stats(baseline.records.map((m) => {
-          const r = validRhrWrap(m.rhr_bpm);
-          return r.ok ? r.value : null;
-        }), "rhr") : null;
-        if (!baseline.sufficientForRhr) {
-          return {
-            key: "rhr",
-            label: "FCR",
-            available: true,
-            value: currentValue,
-            weight: WEIGHTS.rhr,
-            score: null,
-            z: null,
-            quality: "baseline_insufficient",
-            baselineN: baseline.nValidRhr,
-            baselineSource: baseline.source,
-            reason: "FCR disponível no dia, mas o histórico anterior tem " + baseline.nValidRhr + " registro(s) válidos."
-          };
-        }
-        const z = base ? zScore(currentValue, base) : 0;
-        return {
-          key: "rhr",
-          label: "FCR",
-          available: true,
-          value: currentValue,
-          weight: WEIGHTS.rhr,
-          score: scoreFromZ(z, false),
-          z,
-          quality: currentQuality,
-          baselineN: base?.n ?? 0,
-          baselineSource: baseline.source,
-          baselineMean: base?.mean,
-          baselineSdUsed: base?.sdUsed
-        };
-      }
-      function componentSleep(currentValue) {
-        return {
-          key: "sleep",
-          label: "Sono",
-          available: true,
-          value: currentValue,
-          weight: WEIGHTS.sleep,
-          score: clamp(currentValue, 0, 100),
-          z: null,
-          quality: "valid",
-          baselineN: 0
-        };
-      }
-      function explain2(history, currentMetric) {
-        const current = currentMetric || history && history[0] || null;
-        const noCurrent = {
-          version: RECOVERY_VERSION,
-          score: null,
-          zone: null,
-          zoneLabel: null,
-          color: null,
-          provisional: true,
-          sufficient: false,
-          baselineRecords: 0,
-          baselineSource: "none",
-          withinWindow: 0,
-          components: null,
-          reason: "Nenhum registro disponível.",
-          confidence: 0,
-          rawWeighted: null
-        };
-        if (!current) return noCurrent;
-        const baseline = baselineRecords(history || [], current);
-        const components = [];
-        const reasons = [];
-        const hrvRes = validHrvWrap(current.hrv_ms);
-        if (hrvRes.ok) {
-          components.push(componentHrv(hrvRes.value, baseline, hrvRes.kind, hrvRes.note));
-          if (hrvRes.kind === "suspicious" && hrvRes.note) reasons.push(hrvRes.note);
-        } else if (current.hrv_ms !== void 0 && current.hrv_ms !== null && current.hrv_ms !== "") {
-          const reason = hrvRes.reason;
-          components.push({
-            key: "hrv",
-            label: "VFC",
-            available: false,
-            value: null,
-            weight: WEIGHTS.hrv,
-            score: null,
-            z: null,
-            quality: "invalid",
-            baselineN: baseline.nValidHrv,
-            baselineSource: baseline.source,
-            reason: `VFC descartada (${String(current.hrv_ms)} ms): ${reason}`
-          });
-          reasons.push(`VFC descartada (${String(current.hrv_ms)} ms): ${reason}`);
-        }
-        const rhrRes = validRhrWrap(current.rhr_bpm);
-        if (rhrRes.ok) {
-          components.push(componentRhr(rhrRes.value, baseline, rhrRes.kind));
-        } else if (current.rhr_bpm !== void 0 && current.rhr_bpm !== null && current.rhr_bpm !== "") {
-          const reason = rhrRes.reason;
-          components.push({
-            key: "rhr",
-            label: "FCR",
-            available: false,
-            value: null,
-            weight: WEIGHTS.rhr,
-            score: null,
-            z: null,
-            quality: "invalid",
-            baselineN: baseline.nValidRhr,
-            baselineSource: baseline.source,
-            reason: `FCR descartada (${String(current.rhr_bpm)} bpm): ${reason}`
-          });
-        }
-        const sleepRaw = current["sleep_%"] ?? current.sleep_percent;
-        const sleepRes = validSleepWrap(sleepRaw);
-        if (sleepRes.ok) components.push(componentSleep(sleepRes.value));
-        const availableComponents = components.filter((c) => c.available);
-        if (!availableComponents.length) {
-          return {
-            ...noCurrent,
-            baselineSource: baseline.source,
-            withinWindow: baseline.withinWindow,
-            baselineRecords: baseline.records.length,
-            reason: "Nenhum componente válido (VFC, FCR ou pontuação do sono) no registro atual.",
-            provisional: !baseline.sufficientForHrvRhr,
-            sufficient: false
-          };
-        }
-        const weighted = [];
-        for (const c of components) {
-          if (c.available && c.score !== null && c.score !== void 0) weighted.push({ w: c.weight, s: c.score });
-        }
-        const totalWeight = weighted.reduce((acc, x) => acc + x.w, 0);
-        const hasHrv = components.some((c) => c.key === "hrv" && c.available);
-        const hasRhr = components.some((c) => c.key === "rhr" && c.available);
-        const hrvReady = components.some((c) => c.key === "hrv" && c.available && c.score !== null);
-        const rhrReady = components.some((c) => c.key === "rhr" && c.available && c.score !== null);
-        const needsBaseline = hasHrv || hasRhr;
-        const hrvRhrReady = (!hasHrv || hrvReady) && (!hasRhr || rhrReady);
-        let score = null;
-        let rawWeighted = null;
-        let provisional = false;
-        let sufficient = true;
-        if (baseline.source === "none" || baseline.source === "current" || baseline.source === "insufficient") {
-          sufficient = false;
-          provisional = true;
-        }
-        if (needsBaseline && !hrvRhrReady) {
-          sufficient = false;
-          provisional = true;
-          score = null;
-          reasons.push("Baseline insuficiente para VFC/FCR: pontuação indisponível até acumular histórico válido.");
-        } else if (totalWeight > 0) {
-          rawWeighted = weighted.reduce((acc, x) => acc + x.s * x.w, 0) / totalWeight;
-          score = Math.round(clamp(rawWeighted, 0, 100));
-        }
-        const zone = zoneOf(score);
-        const zoneInfo = zone ? ZONES[zone] : null;
-        if (baseline.note) reasons.push(baseline.note);
-        const allKeys = [["hrv", "VFC"], ["rhr", "FCR"], ["sleep", "Sono"]];
-        const missingLabels = allKeys.filter(([k]) => !components.find((c) => c.key === k)).map(([, n]) => n);
-        if (missingLabels.length) reasons.push("Componentes em falta: " + missingLabels.join(", ") + ".");
-        if (baseline.source === "fallback" && baseline.sufficientForHrvRhr) {
-          reasons.push(`Histórico curto: usando ${baseline.records.length} registros anteriores (${baseline.withinWindow} na janela de ${WINDOW_DAYS} dias).`);
-        }
-        const confidence = totalWeight;
-        return {
-          version: RECOVERY_VERSION,
-          score,
-          zone,
-          zoneLabel: zoneInfo?.label ?? null,
-          color: zoneInfo?.color ?? null,
-          provisional,
-          sufficient,
-          baselineRecords: baseline.records.length,
-          baselineSource: baseline.source,
-          withinWindow: baseline.withinWindow,
-          components,
-          reason: reasons.join(" ").trim(),
-          confidence,
-          rawWeighted
-        };
-      }
-      function calculate2(history, current) {
-        return explain2(history, current).score;
-      }
-      function selfTest2() {
-        const zero = Date.UTC(2026, 0, 1);
-        function rec(offsetDays, v) {
-          return { id: "r" + offsetDays, recorded_at: new Date(zero + offsetDays * DAY_MS).toISOString(), ...v };
-        }
-        const today = rec(60, { hrv_ms: 55, rhr_bpm: 51, "sleep_%": 85 });
-        const windowSix = Array.from({ length: 6 }, (_, i) => rec(54 + i, { hrv_ms: 50 + i % 5, rhr_bpm: 50 + i % 3 })).concat(today);
-        const currentOnly = [today];
-        const twoOld = [rec(0, { hrv_ms: 50, rhr_bpm: 52 }), rec(1, { hrv_ms: 52, rhr_bpm: 51 }), today];
-        const zeroHrvToday = [rec(58, { hrv_ms: 50, rhr_bpm: 52 }), rec(59, { hrv_ms: 51, rhr_bpm: 51 }), rec(60, { hrv_ms: 0, rhr_bpm: 51, "sleep_%": 80 })];
-        const tests = [
-          ["Sem histórico → null", explain2([], null).score === null],
-          ["Um único registro → score null (não 80)", calculate2(currentOnly, today) === null],
-          [
-            "Baseline só de 2 registros (< MIN_TOTAL_HISTORY=3) → score null",
-            explain2(twoOld, today).provisional === true && explain2(twoOld, today).sufficient === false && explain2(twoOld, today).score === null
-          ],
-          ["Janela com ≥ 5 → pontua", explain2(windowSix, today).score !== null && explain2(windowSix, today).sufficient === true],
-          [
-            "HRV=0 é inválido e não entra como componente",
-            explain2(zeroHrvToday, zeroHrvToday[2]).components.findIndex((c) => c.key === "hrv" && c.available) === -1
-          ],
-          ["Zonas verde/amarelo/vermelho existem", zoneOf(80) === "green" && zoneOf(50) === "yellow" && zoneOf(20) === "red"],
-          ["Score satura em 0 e 100", scoreFromZ(10, true) === 100 && scoreFromZ(-10, true) === 0]
-        ];
-        return tests.map(([t, p]) => ({ test: t, passed: Boolean(p) }));
-      }
-
-      // src/lib/inline-core.ts
-      var sleepApi = Object.freeze({
-        VERSION: SLEEP_VERSION,
-        calculate,
-        explain,
-        number: parseNumber,
-        toNumber: parseNumber,
-        selfTest
-      });
-      var recoveryApi = Object.freeze({
-        VERSION: RECOVERY_VERSION,
-        calculate: calculate2,
-        explain: explain2,
-        zoneOf,
-        ZONES,
-        WEIGHTS,
-        WINDOW_DAYS,
-        MIN_WINDOW_RECORDS,
-        MIN_TOTAL_HISTORY,
-        SD_FLOOR,
-        Z_BASE,
-        Z_FACTOR,
-        Z_MIN,
-        Z_MAX,
-        validHrv: validateHrv,
-        validRhr: validateRhr,
-        validSleep: validateSleepPercent,
-        parseTimestamp,
-        baselineRecords,
-        stats,
-        zScore,
-        scoreFromZ,
-        fromZ: scoreFromZ,
-        selfTest: selfTest2
-      });
-      var root = typeof window !== "undefined" ? window : globalThis;
-      root.PerformanceSleep = sleepApi;
-      root.PerformanceRecovery = recoveryApi;
-    })();
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     window.PerfData = (function () {
       'use strict';
@@ -6380,9 +7126,21 @@
        sem RPE a pontuação fica pendente (ausência de dado não é esforço zero). */
     window.LoopEffort = (function () {
       'use strict';
-      var VERSION = 'loop-esforco@1';
+      var VERSION = 'loop-esforco@2';
+      var FORMULA_VERSAO = 'edwards-adaptado@2';
       var CONFIG_KEY = 'loop_effort_config_v1';
       var MAX_SCORE = 21;
+      /* Metodologia declarada: o índice 0–21 é uma escala PROPRIETÁRIA do
+         Loop, inspirada no conceito de esforço diário. Não é o Strain da
+         WHOOP nem qualquer métrica validada clinicamente. A carga
+         cardiovascular usa um Edwards ADAPTADO (zonas em % da reserva de FC),
+         não o Edwards clássico por faixa de FC. */
+      var METODO = Object.freeze({
+        cardiovascular: 'Edwards adaptado: C = Σ (minutos na zona × peso da zona) sobre zonas definidas em % da reserva de FC; Cn = (C − T) / (4 × T).',
+        carga: 'Carga bruta L = duração × I, com I = pesoCardio × Cn + pesoRpe × (RPE/10).',
+        score: 'Índice 0–21 = 21 × (1 − e^(−L / K)); escala proprietária do Loop, calibrada empiricamente — não é Strain da WHOOP nem medida clínica.',
+        rpe: 'RPE CR10 (0–10) informado pelo atleta.'
+      });
       var DEFAULTS = Object.freeze({ K: 60, minCoverage: 0.6, maxGapMs: 15000, spikeBpm: 30, weightCardio: 0.5 });
       var ZONES = Object.freeze([
         Object.freeze({ key: 'z1', n: 1, label: 'Zona 1', name: 'Muito leve', min: 99, max: 118 }),
@@ -6519,7 +7277,8 @@
         var zonasMin = { abaixoZ1: round(analysis.zonesMs.abaixo / 60000, 2) };
         ZONES.forEach(function (z) { zonasMin[z.key] = round(analysis.zonesMs[z.key] / 60000, 2); });
         return {
-          versao: VERSION, modo: modo, incompleto: incompleto, validado: false,
+          versao: VERSION, formulaVersao: FORMULA_VERSAO, escalaProprietaria: true,
+          metodo: METODO, modo: modo, incompleto: incompleto, validado: false,
           pontuacao: L === null ? null : round(clamp(scoreOf(L, cfg.K), 0, MAX_SCORE), 1),
           C: e.C === null ? null : round(e.C, 3), Cn: e.Cn === null ? null : round(e.Cn, 4),
           RPE: hasRpe ? rpe : null, Rn: Rn,
@@ -9819,15 +10578,30 @@
     window.LoopStrain = (function () {
       'use strict';
 
-      var VERSION = 'loop-strain@2';
+      var VERSION = 'loop-strain@3';
+      var FORMULA_VERSION = 'trimp-banister@3';
+      var PARAMS_VERSION = 2;
       var MAX_SCORE = 21;
       var DAYS_KEY = 'loop_strain_days_v1';
       var PARAMS_KEY = 'loop_strain_params_v1';
       var MAX_STORED_DAYS = 120;
       // FC máxima padrão: valor implícito nas zonas fixas já usadas pelo app
       // (99–118–139–158–178 bpm ≈ 50/60/70/80/90% de 197 bpm).
+      // É PROVISÓRIA: deriva das zonas fixas do app, não de uma medição
+      // individual. O atleta pode informar a própria FC máxima em Configurações.
       var FC_MAX_PADRAO = 197;
+      var FC_MAX_PADRAO_PROVISORIA = true;
       var LIMIAR_Z1 = 0.5;
+      // Reserva de FC plausível: 30 bpm é o menor intervalo aceito entre a
+      // FC de repouso e a FC máxima. Abaixo disso os dados são incoerentes
+      // (por exemplo FCR 80 com FC máxima 100) e o cálculo é bloqueado.
+      var RESERVA_FC_MINIMA = 30;
+      // Noite anterior só vale se for recente (3 dias). Um sono antigo não é
+      // usado silenciosamente como FCR do dia.
+      var NOITE_ANTERIOR_MAX_DIAS = 3;
+      // Cobertura mínima (ms de leituras) para estimar a FCR pelas leituras
+      // do dia. Sem cobertura suficiente a FCR fica ausente.
+      var COBERTURA_MINIMA_ESTIMACAO_MS = 6 * 3600000;
       var BANISTER = Object.freeze({
         M: Object.freeze({ A: 0.64, B: 1.92, rotulo: 'masculinos · 0,64 × e^(1,92 × HRR)' }),
         F: Object.freeze({ A: 0.86, B: 1.67, rotulo: 'femininos · 0,86 × e^(1,67 × HRR)' })
@@ -9942,12 +10716,17 @@
         var salvo = sanitizeParams(readStore(PARAMS_KEY));
         var coef = BANISTER[salvo.coeficientes];
         return {
+          paramsVersion: PARAMS_VERSION,
+          formulaVersion: FORMULA_VERSION,
           fcMaxima: salvo.fcMaxima !== null ? salvo.fcMaxima : FC_MAX_PADRAO,
           fcMaximaFonte: salvo.fcMaxima !== null ? 'usuario' : 'padrao',
+          fcMaximaProvisoria: salvo.fcMaxima !== null ? false : FC_MAX_PADRAO_PROVISORIA,
           coeficientes: salvo.coeficientes, A: coef.A, B: coef.B,
           K: salvo.K !== null ? salvo.K : escalaReferencia(coef),
           KFonte: salvo.K !== null ? 'usuario' : 'referencia',
-          limiarZ1: LIMIAR_Z1
+          limiarZ1: LIMIAR_Z1,
+          reservaFcMinima: RESERVA_FC_MINIMA,
+          fcMaximaPadrao: FC_MAX_PADRAO
         };
       }
       function setParams(patch) {
@@ -10052,23 +10831,40 @@
           var m = metricas[i];
           if (!m || m.recorded_on !== dia || m.rhr_bpm === null || m.rhr_bpm === undefined || m.rhr_bpm === '') continue;
           var valor = Number(m.rhr_bpm);
-          if (isFinite(valor) && valor >= 30 && valor <= 120) return { fc: valor, fonte: 'metrica', referencia: dia };
+          if (isFinite(valor) && valor >= 30 && valor <= 120) {
+            return { fc: valor, fonte: 'metrica', referencia: dia, estimada: false, confiavel: true };
+          }
         }
         var doDia = null, anterior = null;
         (Array.isArray(src.noites) ? src.noites : []).forEach(function (n) {
           if (!n || !Number.isFinite(n.fim) || !Number.isFinite(n.fcRepouso) || n.fcRepouso < 30 || n.fcRepouso > 120) return;
           if (n.fim > w.ate) return;
           if (dayKeyOf(n.fim) === dia) { if (!doDia || n.fim > doDia.fim) doDia = n; }
-          else if (n.fim <= w.inicio && w.inicio - n.fim <= 7 * 86400000) { if (!anterior || n.fim > anterior.fim) anterior = n; }
+          else if (n.fim <= w.inicio && w.inicio - n.fim <= NOITE_ANTERIOR_MAX_DIAS * 86400000) {
+            if (!anterior || n.fim > anterior.fim) anterior = n;
+          }
         });
-        if (doDia) return { fc: doDia.fcRepouso, fonte: 'noite', referencia: dia };
-        if (anterior) return { fc: anterior.fcRepouso, fonte: 'noite_anterior', referencia: dayKeyOf(anterior.fim) };
-        var limpos = unicos.filter(function (p) { return validFc(p.fc) && !p.pico; }).map(function (p) { return p.fc; });
-        if (limpos.length >= 30 && unicos.length >= 2 && (unicos[unicos.length - 1].t - unicos[0].t) >= 2 * 3600000) {
-          limpos.sort(function (a, b) { return a - b; });
-          return { fc: limpos[Math.floor(0.05 * (limpos.length - 1))], fonte: 'estimada', referencia: dia };
+        if (doDia) return { fc: doDia.fcRepouso, fonte: 'noite', referencia: dia, estimada: false, confiavel: true };
+        if (anterior) {
+          return {
+            fc: anterior.fcRepouso, fonte: 'noite_anterior', referencia: dayKeyOf(anterior.fim),
+            estimada: false, confiavel: true
+          };
         }
-        return { fc: null, fonte: 'ausente', referencia: null };
+        var limpos = unicos.filter(function (p) { return validFc(p.fc) && !p.pico; }).map(function (p) { return p.fc; });
+        // Estimativa exige cobertura alta do dia; sem ela a FCR fica ausente
+        // em vez de virar um número que não foi medido.
+        if (limpos.length >= 30 && unicos.length >= 2) {
+          var janelaMs = unicos[unicos.length - 1].t - unicos[0].t;
+          if (janelaMs >= COBERTURA_MINIMA_ESTIMACAO_MS) {
+            limpos.sort(function (a, b) { return a - b; });
+            return {
+              fc: limpos[Math.floor(0.05 * (limpos.length - 1))],
+              fonte: 'estimada', referencia: dia, estimada: true, confiavel: false
+            };
+          }
+        }
+        return { fc: null, fonte: 'ausente', referencia: null, estimada: false, confiavel: false };
       }
 
       /* ---------- Contribuição das atividades manuais ----------
@@ -10190,7 +10986,11 @@
           janelas.push({
             id: 'sessao:' + (s.id !== undefined && s.id !== null ? s.id : s.inicio),
             nome: String(s.sportLabel || 'Atividade na pulseira'), fonte: 'sessao',
-            emAndamento: fim === null, inicio: s.inicio, fim: termino
+            emAndamento: fim === null,
+            // A janela é recortada pelo dia avaliado: uma sessão que atravessa
+            // a meia-noite contribui só com os minutos deste dia.
+            inicio: Math.max(s.inicio, w.inicio),
+            fim: Math.min(termino, w.fim)
           });
         });
         (Array.isArray(src.saude) ? src.saude : []).forEach(function (r) {
@@ -10238,6 +11038,14 @@
         var unicos = uniao.lista;
         duplicadas += uniao.duplicadas;
         var repouso = fcRepousoDoDia(dia, src, unicos, w);
+        // A FCR só é utilizável quando existe um valor válido. A procedência
+        // (medida × estimada) fica explícita e nunca é apresentada como
+        // medição quando é estimativa.
+        var fcrUtilizavel = repouso.fc !== null && isFinite(repouso.fc);
+        var reservaFc = fcrUtilizavel ? round(fcMax - repouso.fc, 1) : null;
+        // Reserva implausível (p.ex. FCR 80 com FC máxima 100) invalida os
+        // dados: o cálculo é bloqueado em vez de gerar carga sem sentido.
+        var reservaImplausivel = fcrUtilizavel && reservaFc < RESERVA_FC_MINIMA;
 
         // 5) Integração no tempo.
         var zonasMs = zonasVazias();
@@ -10260,7 +11068,7 @@
           while (bi < blobs.length && p.t >= blobs[bi].fim) bi++;
           var blob = bi < blobs.length && p.t >= blobs[bi].inicio ? blobs[bi] : null;
           var hrr = null;
-          if (repouso.fc !== null) {
+          if (fcrUtilizavel && !reservaImplausivel) {
             hrr = p.fc > fcMax ? 1 : clamp((p.fc - repouso.fc) / (fcMax - repouso.fc), 0, 1);
             if (p.fc > fcMax) acimaMax++;
           }
@@ -10362,15 +11170,29 @@
         });
         reivindicados = mesclarIntervalos(reivindicados);
         var carga = cargaWearable + cargaManual;
-        var pontuacao = cargaManual > 0.05 || (temDados && repouso.fc !== null) ? round(pontuacaoDe(carga, K), 1) : null;
+        // A pontuação do dia exige FCR utilizável: sem ela o TRIMP não pode ser
+        // calculado. Atividades manuais com RPE continuam computando carga
+        // (elas não dependem de FCR), mas o registro marca a limitação.
+        var podeCalcular = cargaManual > 0.05 || (temDados && fcrUtilizavel && !reservaImplausivel);
+        var pontuacao = podeCalcular ? round(pontuacaoDe(carga, K), 1) : null;
         var participacaoManual = carga > 0 ? clamp(cargaManual / carga, 0, 1) : 0;
-        var estimado = pontuacao !== null && carga > 0 && participacaoManual > 0.005;
+        // "Estimado" cobre carga vinda de RPE e FCR estimada: nenhum dos dois
+        // é uma medição.
+        var estimado = pontuacao !== null && carga > 0 &&
+          (participacaoManual > 0.005 || (repouso.estimada === true));
         var cobertura = janelaMs > 0 ? clamp(observado / janelaMs, 0, 1) : 0;
         var motivo = '';
-        if (pontuacao === null) {
+        if (reservaImplausivel) {
+          motivo = 'Reserva de FC implausível: FC de repouso ' + repouso.fc + ' bpm com FC máxima ' + fcMax +
+            ' bpm deixa apenas ' + reservaFc + ' bpm de reserva (mínimo ' + RESERVA_FC_MINIMA + ' bpm). ' +
+            'O cálculo foi bloqueado; corrija a FC máxima ou registre a FCR do dia.';
+        } else if (pontuacao === null) {
           motivo = !temDados && cargaManual <= 0.05 ? (manuais.length ? 'Nenhuma leitura de FC da pulseira e nenhum RPE informado nas atividades deste dia.' : 'Nenhuma leitura de FC da pulseira neste dia.')
-            : repouso.fc === null ? 'FC de repouso indisponível: a carga da pulseira não pôde ser calculada. Sincronize o sono ou registre a FCR do dia.'
+            : !fcrUtilizavel ? 'FC de repouso indisponível: a carga da pulseira não pôde ser calculada. Sincronize o sono ou registre a FCR do dia.'
             : 'Nenhuma leitura de FC da pulseira neste dia.';
+        } else if (repouso.estimada) {
+          motivo = 'A FC de repouso foi ESTIMADA pelas leituras do dia (percentil 5), não medida. ' +
+            'O Esforço do Dia é uma estimativa e pode variar conforme a cobertura das leituras.';
         }
         var curva = (function () {
           var passos = [];
@@ -10436,8 +11258,12 @@
 
         return {
           versao: VERSION, dia: dia, calculadoEm: agora,
+          formulaVersao: FORMULA_VERSION, paramsVersion: PARAMS_VERSION,
           // A escala só deve ser considerada definitiva depois de 2 a 4 semanas de dados reais.
           calibrado: false,
+          escalaProprietaria: true,
+          metodo: 'TRIMP de Banister sobre a reserva de FC (HRR), integrado ao longo do dia; ' +
+            'pontuação = 21 × (1 − e^(−carga / K)). Índice proprietário do Loop — não é Strain da WHOOP nem medida clínica.',
           janela: { inicio: w.inicio, fim: w.fim, ate: w.ate },
           pontuacao: pontuacao,
           cargaTrimp: round(carga, 1),
@@ -10475,6 +11301,12 @@
           muscular: muscular,
           parametros: {
             fcRepouso: repouso.fc, fcRepousoFonte: repouso.fonte, fcRepousoReferencia: repouso.referencia,
+            fcRepousoEstimada: repouso.estimada === true,
+            fcRepousoConfiavel: repouso.confiavel === true,
+            fcrUtilizavel: fcrUtilizavel,
+            reservaFc: reservaFc,
+            reservaImplausivel: reservaImplausivel,
+            fcMaximaProvisoria: params.fcMaximaProvisoria === true,
             fcMaxima: fcMax, fcMaximaFonte: params.fcMaximaFonte,
             coeficientes: params.coeficientes, A: A, B: B,
             K: K, KFonte: params.KFonte, limiarZ1: params.limiarZ1,

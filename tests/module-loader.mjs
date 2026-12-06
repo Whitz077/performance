@@ -1,18 +1,23 @@
 /* Carregador comum para testar o código que roda no index.html.
    Os dados usados nos testes são SINTÉTICOS. Nenhum resultado aqui valida o
-   hardware ou a precisão fisiológica dos algoritmos. */
+   hardware ou a precisão fisiológica dos algoritmos.
+
+   IMPORTANTE: os módulos são extraídos do PRÓDUTO (index.html), não dos
+   arquivos-fonte. Assim o código testado é exatamente o código publicado. */
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 export const ROOT = new URL('../', import.meta.url);
 export function htmlSource() { return readFileSync(new URL('index.html', ROOT), 'utf8'); }
 export function sourceOf(file) { return readFileSync(new URL(file, ROOT), 'utf8'); }
+
 export function inlineScript(id) {
   const html = htmlSource();
   const match = html.match(new RegExp('<script id="' + id + '">([\\s\\S]*?)<\\/script>'));
   if (!match) throw new Error('script#' + id + ' não encontrado');
   return match[1];
 }
+
 export function functionBlock(name, endMarker) {
   const html = htmlSource();
   const start = html.indexOf(name);
@@ -34,8 +39,8 @@ export function createContext(extra = {}) {
     window,
     localStorage: {
       getItem: (key) => (store.has(key) ? store.get(key) : null),
-      setItem: (key, value) => store.set(key, String(value)),
-      removeItem: (key) => store.delete(key),
+      setItem: (key, value) => { store.set(key, String(value)); },
+      removeItem: (key) => { store.delete(key); },
       clear: () => store.clear()
     },
     console,
@@ -60,23 +65,27 @@ export function run(context, code, filename = 'module.js') {
   return vm.runInContext(code, context, { filename });
 }
 
-export function loadModules(files = [
-  'src/modules/integrity.js',
-  'src/modules/ble-guard.js',
-  'src/modules/football-load.js',
-  'src/modules/performance-core.js'
-], context = createContext()) {
-  files.forEach((file) => run(context, sourceOf(file), file));
+/* Módulos do PRODUTO, na ordem de dependência.
+   integrity → ble-guard → football-load → performance-core. */
+export const PRODUCTION_MODULE_IDS = [
+  'loop-integrity-module',
+  'loop-ble-guard-module',
+  'loop-football-module',
+  'performance-core-module'
+];
+
+export function loadModules(ids = PRODUCTION_MODULE_IDS, context = createContext()) {
+  ids.forEach((id) => run(context, inlineScript(id), id + ' (index.html)'));
   return context;
 }
 
-/* Carrega LoopEffort + LoopStrain a partir do index.html, junto da camada de
-   integridade que roda imediatamente antes no aplicativo real. */
 export function loadLoopModules(options = {}) {
   const context = createContext(options.extra);
-  run(context, inlineScript('loop-integrity-module'), 'integrity');
+  // A camada de integridade roda imediatamente antes do motor de esforço no
+  // aplicativo real; o mesmo vale no teste.
+  run(context, inlineScript('loop-integrity-module'), 'loop-integrity-module (index.html)');
   run(context, functionBlock('window.LoopEffort = (function () {'), 'LoopEffort');
-  run(context, inlineScript('loop-strain-module'), 'loop-strain');
+  run(context, inlineScript('loop-strain-module'), 'loop-strain-module (index.html)');
   return context;
 }
 
