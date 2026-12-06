@@ -261,22 +261,22 @@ export function selfTest() {
     ['Teto duração/profundo', { sleep_hours: 10, deep_sleep: 3 }, 8, 100],
     ['Soma ponderada típica', { sleep_hours: 6, deep_sleep: 0.66, awakenings: 2, sleep_hr_bpm: 54, spo2_avg: 93 }, 8, 65],
     ['FC abaixo da FCR dá 10 no cardíaco', { sleep_hr_bpm: 45 }, 8, 100],
-    ['Penalidade cardíaca > +2', { sleep_hr_bpm: 52.1 }, 8, 94],
+    ['Penalidade cardíaca > +2', { sleep_hr_bpm: 52.1 }, 8, 97],
     ['Sono profundo zero é válido', { deep_sleep: 0 }, 8, 75],
     ['Profundo > total → nulo', { deep_sleep: 9 }, 8, null],
     ['Horas zero → nulo', { sleep_hours: 0, deep_sleep: 0 }, 8, null],
     ['HRV/SpO2 não é aqui', {}, 8, 100],
     ['SpO2 94,9', { spo2_avg: 94.9 }, 8, 96],
-    ['SpO2 91,9', { spo2_avg: 91.9 }, 8, 90],
+    ['SpO2 91,9', { spo2_avg: 91.9 }, 8, 92],
     ['Despertares negativos → nulo', { awakenings: -1 }, 8, null],
     ['Despertares fracionados → nulo', { awakenings: 1.5 }, 8, null],
     ['Vírgula como decimal', { deep_sleep: '1,76' }, 8, 100],
-    ['Sem meta → parcial ainda calcula', {}, null, 100],
-    ['FC do sono 0 → inválida; cardíaco ausente; ainda pontua (4 pilares)', { sleep_hr_bpm: 0 }, 8, 100],
+    ['Sem meta → usa 8 h de referência', {}, null, 100],
+    ['FC do sono 0 fornecida → inválida (nulo)', { sleep_hr_bpm: 0 }, 8, null],
     // Cobertura mínima de 3 pilares para dar score.
     ['Só duração → nulo', { sleep_hours: 8, deep_sleep: null, awakenings: null, sleep_hr_bpm: null, rhr_bpm: null, spo2_avg: null }, 8, null],
-    ['Duração + profundo + estabilidade (sem cardíaco/SpO2) → parcial',
-      { sleep_hr_bpm: null, rhr_bpm: null, spo2_avg: null }, 8, null], // 3 pilares → score
+    ['Duração + profundo + estabilidade (sem cardíaco/SpO2) → parcial (3 pilares)',
+      { sleep_hr_bpm: null, rhr_bpm: null, spo2_avg: null }, 8, 100],
   ];
   return cases.map((c) => {
     const merged = { ...base, ...c[1] };

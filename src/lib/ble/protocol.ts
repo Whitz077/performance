@@ -230,11 +230,11 @@ export class CommandQueue {
   pending(): number { return this.queue.length + (this.current ? 1 : 0); }
 }
 
-// Wraps a single-predicate ACK: by default, ACK do comando enviado é um frame
-// com comando igual (eco) — os predicados customizados cobrem os casos de
-// comandos que respondem com outro cmd.
+// Wraps a single-predicate ACK: por padrão, o ACK do comando é um frame cujo
+// comando bate e cujo payload tem 0 ou 1 byte (confirmação simples, sem dados).
+// Ex.: MEASUREMENT_ACK tem 1 byte de payload (0x00) e é reconhecido como ACK.
 function defaultAckFor(cmd: number): (frame: Frame) => boolean {
-  return (frame) => frame.cmd === cmd && frame.length === 0;
+  return (frame) => frame.cmd === cmd && frame.length <= 1;
 }
 
 // ---- Connection state machine ----

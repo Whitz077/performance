@@ -30,7 +30,7 @@ describe('recovery@2 — rejeita "80 falso"', () => {
     const r = explain(hist, today);
     assert.equal(r.sufficient, false);
     assert.equal(r.score, null);
-    assert.equal(r.baselineSource, 'fallback');
+    assert.equal(r.baselineSource, 'insufficient');
   });
   it('≥ MIN_WINDOW_RECORDS na janela de 30 dias → pontua', () => {
     const hist: MetricRecord[] = [];
@@ -66,9 +66,12 @@ describe('recovery@2 — rejeita "80 falso"', () => {
     assert.match(r.reason, /Baseline insuficiente/);
   });
   it('zona verde/amarela/vermelha', () => {
-    assert.equal(fromZ(0, true) >= 67, true);       // z=0 → 80 → verde
-    assert.equal(fromZ(-3, true) < 34, true);      // -3 desvios → 35 → amarelo? Na verdade 80-45=35, que é amarelo (≥34)
-    assert.equal(fromZ(-5, true), 0);              // satura em 0
+    // scoreFromZ(z, higherIsBetter): 80 + favorável*15, clamp 0..100.
+    assert.ok(scoreFromZ(0, true) >= 67);           // z=0 → 80 → verde
+    assert.ok(scoreFromZ(-3, true) >= 34);          // z=-3 → 35 → amarelo (>=34)
+    assert.ok(scoreFromZ(-3, true) < 67);
+    assert.equal(scoreFromZ(-6, true), 0);          // z=-6 → 80-90 = -10 → clamp 0
+    assert.equal(scoreFromZ(2, true), 100);         // z=+2 → 110 → clamp 100
   });
   it('stats com piso HRV de 3 ms e FCR de 1 bpm', () => {
     const s = stats([50, 51, 50, 52], 'hrv');
@@ -83,15 +86,25 @@ describe('recovery@2 — rejeita "80 falso"', () => {
   });
   it('baselineRecords separa corretamente janela/fallback/current', () => {
     const today = rec(100);
-    const w = [];
+    const w: MetricRecord[] = [];
     for (let i = 0; i < 6; i++) w.push(rec(94 + i, { hrv_ms: 50, rhr_bpm: 50 }));
     const b1 = baselineRecords(w, today);
     assert.equal(b1.source, 'window');
+    assert.equal(b1.sufficientForHrvRhr, true);
+    // 3 registros anteriores mas sem valores válidos de HRV/FCR: source=fallback
+    // porém sem suficiência para o cálculo (precisa de ≥ MIN_TOTAL_HISTORY válidos).
     const b2 = baselineRecords([rec(0), rec(1), rec(2)], today);
     assert.equal(b2.source, 'fallback');
-    assert.equal(b2.sufficient, true);   // 3 ≥ MIN_TOTAL_HISTORY
+    assert.equal(b2.sufficientForHrvRhr, false);
+    // 3 registros com valores válidos de HRV/FCR → fallback suficiente.
+    const b2b = baselineRecords(
+      [rec(0, { hrv_ms: 50, rhr_bpm: 52 }), rec(1, { hrv_ms: 52, rhr_bpm: 51 }), rec(2, { hrv_ms: 51, rhr_bpm: 51 })],
+      today
+    );
+    assert.equal(b2b.source, 'fallback');
+    assert.equal(b2b.sufficientForHrvRhr, true);
     const b3 = baselineRecords([], today);
     assert.equal(b3.source, 'current');
-    assert.equal(b3.sufficient, false);
+    assert.equal(b3.sufficientForHrvRhr, false);
   });
 });

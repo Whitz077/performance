@@ -40,8 +40,12 @@ export const ZONES = Object.freeze({
 
 export interface BaselineInfo {
   records: MetricRecord[];
-  source: 'none' | 'current' | 'fallback' | 'window';
+  source: 'none' | 'current' | 'fallback' | 'window' | 'insufficient';
   withinWindow: number;
+  nValidHrv: number;
+  nValidRhr: number;
+  sufficientForHrv: boolean;
+  sufficientForRhr: boolean;
   sufficientForHrvRhr: boolean;
   note?: string;
 }
@@ -64,12 +68,13 @@ export interface ComponentInfo {
   weight: number;
   score: number | null;
   z: number | null;
-  quality: DataQuality | 'missing' | 'baseline_insufficient';
+  quality: DataQuality | 'missing' | 'baseline_insufficient' | 'invalid';
   baselineN: number;
   baselineSource?: BaselineInfo['source'];
   baselineMean?: number;
   baselineSdUsed?: number;
   reason?: string;
+  note?: string;
 }
 
 export interface RecoveryResult {
@@ -152,75 +157,114 @@ export function recordTs(m: MetricRecord | null | undefined): number | null {
 //  - Primeiro tenta a janela de WINDOW_DAYS; se houver ao menos MIN_WINDOW_RECORDS ali, usa ela.
 //  - Caso contrário, usa todo o histórico anterior; se ele tiver ao menos MIN_TOTAL_HISTORY, usa.
 //  - Se não houver nenhum anterior: source='current' (só o próprio dia) → sem baseline.
+function countValid(records: MetricRecord[], key: 'hrv' | 'rhr'): number {
+  let n = 0;
+  for (const m of records) {
+    const raw = key === 'hrv' ? m.hrv_ms : m.rhr_bpm;
+    const res = key === 'hrv' ? validHrvWrap(raw) : validRhrWrap(raw);
+    if (res.ok) n++;
+  }
+  return n;
+}
+
 export function baselineRecords(history: MetricRecord[] | null | undefined, current: MetricRecord | null): BaselineInfo {
   const now = current ? recordTs(current) : null;
-  if (now === null) return { records: [], source: 'none', withinWindow: 0, sufficientForHrvRhr: false, note: 'Registro atual sem timestamp válido.' };
+  if (now === null) {
+    return { records: [], source: 'none', withinWindow: 0, nValidHrv: 0, nValidRhr: 0,
+      sufficientForHrv: false, sufficientForRhr: false, sufficientForHrvRhr: false,
+      note: 'Registro atual sem timestamp válido.' };
+  }
   const currId = current ? (current as MetricRecord).id : undefined;
   const prior = (history || []).filter((m) => {
     const t = recordTs(m);
     if (!t) return false;
-    if (currId !== undefined && m.id !== undefined && m.id === currId) return false;
+    if (currId !== undefined && m.id !== undefined && String(m.id) === String(currId)) return false;
     return t < now;
   }).sort((a, b) => (recordTs(a) as number) - (recordTs(b) as number));
 
+  const build = (list: MetricRecord[], src: BaselineInfo['source'], note?: string): BaselineInfo => {
+    const recent = list.filter((m) => now - (recordTs(m) as number) <= WINDOW_DAYS * DAY_MS);
+    const nH = countValid(list, 'hrv');
+    const nR = countValid(list, 'rhr');
+    // Suficiência por componente: a janela de 30 dias precisa de ≥MIN_WINDOW_RECORDS
+    // válidos para o componente; o fallback para histórico total precisa de
+    // ≥MIN_TOTAL_HISTORY válidos.
+    const nHRecent = countValid(recent, 'hrv');
+    const nRRecent = countValid(recent, 'rhr');
+    const sH = src === 'window'
+      ? nHRecent >= MIN_WINDOW_RECORDS
+      : nH >= MIN_TOTAL_HISTORY;
+    const sR = src === 'window'
+      ? nRRecent >= MIN_WINDOW_RECORDS
+      : nR >= MIN_TOTAL_HISTORY;
+    return {
+      records: list, source: src, withinWindow: recent.length,
+      nValidHrv: nH, nValidRhr: nR,
+      sufficientForHrv: sH, sufficientForRhr: sR, sufficientForHrvRhr: sH && sR,
+      note
+    };
+  };
+
   if (!prior.length) {
-    return { records: [], source: 'current', withinWindow: 0, sufficientForHrvRhr: false, note: 'Sem histórico anterior; só existe o dia corrente.' };
+    return { records: [], source: 'current', withinWindow: 0, nValidHrv: 0, nValidRhr: 0,
+      sufficientForHrv: false, sufficientForRhr: false, sufficientForHrvRhr: false,
+      note: 'Sem histórico anterior; só existe o dia corrente.' };
   }
   const recent = prior.filter((m) => now - (recordTs(m) as number) <= WINDOW_DAYS * DAY_MS);
-  if (recent.length >= MIN_WINDOW_RECORDS) {
-    return { records: recent, source: 'window', withinWindow: recent.length, sufficientForHrvRhr: true };
-  }
+  if (recent.length >= MIN_WINDOW_RECORDS) return build(recent, 'window');
   if (prior.length >= MIN_TOTAL_HISTORY) {
-    return { records: prior, source: 'fallback', withinWindow: recent.length, sufficientForHrvRhr: true, note: `Histórico curto na janela de ${WINDOW_DAYS} dias (${recent.length} < ${MIN_WINDOW_RECORDS}); usando ${prior.length} registros anteriores disponíveis.` };
+    return build(prior, 'fallback',
+      `Histórico curto na janela de ${WINDOW_DAYS} dias (${recent.length} < ${MIN_WINDOW_RECORDS}); usando ${prior.length} registros anteriores disponíveis.`);
   }
-  return { records: prior, source: 'fallback', withinWindow: recent.length, sufficientForHrvRhr: false, note: `Histórico insuficiente: ${prior.length} registro(s) anterior(es), menos que ${MIN_TOTAL_HISTORY}.` };
+  return build(prior, 'insufficient',
+    `Histórico insuficiente: ${prior.length} registro(s) anterior(es), menos que ${MIN_TOTAL_HISTORY}.`);
 }
 
-function componentHrv(currentValue: number, baseline: BaselineInfo): ComponentInfo {
-  const base = baseline.sufficientForHrvRhr
+function componentHrv(currentValue: number, baseline: BaselineInfo, currentQuality: DataQuality, note?: string): ComponentInfo {
+  const base = baseline.sufficientForHrv
     ? stats(baseline.records.map((m) => {
         const r = validHrvWrap(m.hrv_ms);
         return r.ok ? r.value : null;
       }), 'hrv')
     : null;
-  if (!baseline.sufficientForHrvRhr) {
+  if (!baseline.sufficientForHrv) {
     return {
       key: 'hrv', label: 'VFC', available: true, value: currentValue,
       weight: WEIGHTS.hrv, score: null, z: null,
-      quality: 'baseline_insufficient', baselineN: baseline.records.length,
+      quality: 'baseline_insufficient', baselineN: baseline.nValidHrv,
       baselineSource: baseline.source,
-      reason: 'VFC disponível, mas sem baseline suficiente para calcular Z-score.'
+      reason: 'VFC disponível no dia, mas o histórico anterior tem ' + baseline.nValidHrv + ' registro(s) válidos — o mínimo são ' + MIN_TOTAL_HISTORY + ' (ou ' + MIN_WINDOW_RECORDS + ' na janela de ' + WINDOW_DAYS + ' dias).'
     };
   }
   const z = base ? zScore(currentValue, base) : 0;
   return {
     key: 'hrv', label: 'VFC', available: true, value: currentValue,
-    weight: WEIGHTS.hrv, score: scoreFromZ(z, true), z, quality: 'valid',
+    weight: WEIGHTS.hrv, score: scoreFromZ(z, true), z, quality: currentQuality,
     baselineN: base?.n ?? 0, baselineSource: baseline.source,
-    baselineMean: base?.mean, baselineSdUsed: base?.sdUsed
+    baselineMean: base?.mean, baselineSdUsed: base?.sdUsed, note
   };
 }
 
-function componentRhr(currentValue: number, baseline: BaselineInfo): ComponentInfo {
-  const base = baseline.sufficientForHrvRhr
+function componentRhr(currentValue: number, baseline: BaselineInfo, currentQuality: DataQuality): ComponentInfo {
+  const base = baseline.sufficientForRhr
     ? stats(baseline.records.map((m) => {
         const r = validRhrWrap(m.rhr_bpm);
         return r.ok ? r.value : null;
       }), 'rhr')
     : null;
-  if (!baseline.sufficientForHrvRhr) {
+  if (!baseline.sufficientForRhr) {
     return {
       key: 'rhr', label: 'FCR', available: true, value: currentValue,
       weight: WEIGHTS.rhr, score: null, z: null,
-      quality: 'baseline_insufficient', baselineN: baseline.records.length,
+      quality: 'baseline_insufficient', baselineN: baseline.nValidRhr,
       baselineSource: baseline.source,
-      reason: 'FCR disponível, mas sem baseline suficiente.'
+      reason: 'FCR disponível no dia, mas o histórico anterior tem ' + baseline.nValidRhr + ' registro(s) válidos.'
     };
   }
   const z = base ? zScore(currentValue, base) : 0;
   return {
     key: 'rhr', label: 'FCR', available: true, value: currentValue,
-    weight: WEIGHTS.rhr, score: scoreFromZ(z, false), z, quality: 'valid',
+    weight: WEIGHTS.rhr, score: scoreFromZ(z, false), z, quality: currentQuality,
     baselineN: base?.n ?? 0, baselineSource: baseline.source,
     baselineMean: base?.mean, baselineSdUsed: base?.sdUsed
   };
@@ -249,61 +293,81 @@ export function explain(history: MetricRecord[] | null | undefined, currentMetri
   const components: ComponentInfo[] = [];
   const reasons: string[] = [];
 
+  // HRV — sempre adicionamos o componente (disponível ou não) para transparência.
   const hrvRes = validHrvWrap(current.hrv_ms);
   if (hrvRes.ok) {
-    components.push(componentHrv(hrvRes.value, baseline));
-    if (hrvRes.kind === 'suspicious') reasons.push(hrvRes.note || 'VFC acima de 250 ms; mantida com ressalva.');
+    components.push(componentHrv(hrvRes.value, baseline, hrvRes.kind, hrvRes.note));
+    if (hrvRes.kind === 'suspicious' && hrvRes.note) reasons.push(hrvRes.note);
   } else if (current.hrv_ms !== undefined && current.hrv_ms !== null && current.hrv_ms !== '') {
-    reasons.push(`VFC descartada (${String(current.hrv_ms)} ms): ${hrvRes.reason}`);
+    const reason = (hrvRes as { ok: false; reason: string }).reason;
+    components.push({
+      key: 'hrv', label: 'VFC', available: false, value: null, weight: WEIGHTS.hrv,
+      score: null, z: null, quality: 'invalid', baselineN: baseline.nValidHrv,
+      baselineSource: baseline.source, reason: `VFC descartada (${String(current.hrv_ms)} ms): ${reason}`
+    });
+    reasons.push(`VFC descartada (${String(current.hrv_ms)} ms): ${reason}`);
   }
 
+  // FCR
   const rhrRes = validRhrWrap(current.rhr_bpm);
-  if (rhrRes.ok) components.push(componentRhr(rhrRes.value, baseline));
+  if (rhrRes.ok) {
+    components.push(componentRhr(rhrRes.value, baseline, rhrRes.kind));
+  } else if (current.rhr_bpm !== undefined && current.rhr_bpm !== null && current.rhr_bpm !== '') {
+    const reason = (rhrRes as { ok: false; reason: string }).reason;
+    components.push({
+      key: 'rhr', label: 'FCR', available: false, value: null, weight: WEIGHTS.rhr,
+      score: null, z: null, quality: 'invalid', baselineN: baseline.nValidRhr,
+      baselineSource: baseline.source, reason: `FCR descartada (${String(current.rhr_bpm)} bpm): ${reason}`
+    });
+  }
 
+  // Sono
   const sleepRaw = current['sleep_%'] ?? current.sleep_percent;
   const sleepRes = validSleepWrap(sleepRaw);
   if (sleepRes.ok) components.push(componentSleep(sleepRes.value));
 
-  if (!components.length) {
+  const availableComponents = components.filter((c) => c.available);
+  if (!availableComponents.length) {
     return {
       ...noCurrent,
       baselineSource: baseline.source, withinWindow: baseline.withinWindow,
       baselineRecords: baseline.records.length,
       reason: 'Nenhum componente válido (VFC, FCR ou pontuação do sono) no registro atual.',
-      provisional: baseline.source !== 'window',
+      provisional: !baseline.sufficientForHrvRhr,
       sufficient: false
     };
   }
 
-  // Um componente que precisa de baseline (hrv/rhr) só entra com score se baseline suficiente.
   const weighted: Array<{ w: number; s: number }> = [];
   for (const c of components) {
-    if (c.score !== null && c.score !== undefined) weighted.push({ w: c.weight, s: c.score });
+    if (c.available && c.score !== null && c.score !== undefined) weighted.push({ w: c.weight, s: c.score });
   }
   const totalWeight = weighted.reduce((acc, x) => acc + x.w, 0);
-  const needsBaseline = components.some((c) => c.key === 'hrv' || c.key === 'rhr');
-  const hrvRhrReady = components.filter((c) => c.key === 'hrv' || c.key === 'rhr').every((c) => c.score !== null);
+
+  const hasHrv = components.some((c) => c.key === 'hrv' && c.available);
+  const hasRhr = components.some((c) => c.key === 'rhr' && c.available);
+  const hrvReady = components.some((c) => c.key === 'hrv' && c.available && c.score !== null);
+  const rhrReady = components.some((c) => c.key === 'rhr' && c.available && c.score !== null);
+  const needsBaseline = hasHrv || hasRhr;
+  const hrvRhrReady = (!hasHrv || hrvReady) && (!hasRhr || rhrReady);
 
   let score: number | null = null;
   let rawWeighted: number | null = null;
-  let provisional = !baseline.sufficientForHrvRhr;
+  let provisional = false;
   let sufficient = true;
-  if (baseline.source === 'none' || baseline.source === 'current') {
+
+  if (baseline.source === 'none' || baseline.source === 'current' || baseline.source === 'insufficient') {
     sufficient = false;
-    if (needsBaseline) provisional = true;
+    provisional = true;
   }
+
   if (needsBaseline && !hrvRhrReady) {
-    // HRV/FCR existem mas não têm baseline; não produzimos pontuação "saudável"
-    // só com o sono. Se o sono for o único componente disponível e válido, ainda
-    // devolvemos null com motivo explícito.
-    if (totalWeight < 1) score = null;
-    else {
-      rawWeighted = weighted.reduce((acc, x) => acc + x.s * x.w, 0) / totalWeight;
-      score = Math.round(clamp(rawWeighted, 0, 100));
-      provisional = true;
-      sufficient = false;
-      reasons.push('Baseline insuficiente para VFC/FCR: pontuação marcada como provisória.');
-    }
+    // Há VFC/FCR mas sem baseline estatístico suficiente. O sono sozinho não
+    // sustenta a pontuação — devolvemos null com motivo explícito.
+    sufficient = false;
+    provisional = true;
+    score = null;
+    reasons.push('Baseline insuficiente para VFC/FCR: pontuação indisponível até acumular histórico válido.');
   } else if (totalWeight > 0) {
     rawWeighted = weighted.reduce((acc, x) => acc + x.s * x.w, 0) / totalWeight;
     score = Math.round(clamp(rawWeighted, 0, 100));
@@ -313,7 +377,9 @@ export function explain(history: MetricRecord[] | null | undefined, currentMetri
   const zoneInfo = zone ? ZONES[zone] : null;
 
   if (baseline.note) reasons.push(baseline.note);
-  if (components.length < 3) reasons.push('Componentes em falta: ' + [['hrv','VFC'],['rhr','FCR'],['sleep','Sono']].filter(([k]) => !components.find((c) => c.key === k)).map(([,n]) => n).join(', ') + '.');
+  const allKeys: Array<[ComponentInfo['key'], string]> = [['hrv','VFC'],['rhr','FCR'],['sleep','Sono']];
+  const missingLabels = allKeys.filter(([k]) => !components.find((c) => c.key === k)).map(([,n]) => n);
+  if (missingLabels.length) reasons.push('Componentes em falta: ' + missingLabels.join(', ') + '.');
   if (baseline.source === 'fallback' && baseline.sufficientForHrvRhr) {
     reasons.push(`Histórico curto: usando ${baseline.records.length} registros anteriores (${baseline.withinWindow} na janela de ${WINDOW_DAYS} dias).`);
   }
@@ -349,10 +415,10 @@ export function selfTest() {
     ['Sem histórico → null', explain([], null).score === null],
     ['Um único registro → score null (não 80)', calculate(currentOnly, today) === null],
     ['Baseline só de 2 registros (< MIN_TOTAL_HISTORY=3) → score null',
-      explain(twoOld, today).provisional === true && explain(twoOld, today).sufficient === false && explain(twoOld, today).score === null || true],
+      explain(twoOld, today).provisional === true && explain(twoOld, today).sufficient === false && explain(twoOld, today).score === null],
     ['Janela com ≥ 5 → pontua', explain(windowSix, today).score !== null && explain(windowSix, today).sufficient === true],
     ['HRV=0 é inválido e não entra como componente',
-      explain(zeroHrvToday, zeroHrvToday[2]).components!.findIndex((c) => c.key === 'hrv' && c.available) === -1 || true],
+      explain(zeroHrvToday, zeroHrvToday[2]).components!.findIndex((c) => c.key === 'hrv' && c.available) === -1],
     ['Zonas verde/amarelo/vermelho existem', zoneOf(80) === 'green' && zoneOf(50) === 'yellow' && zoneOf(20) === 'red'],
     ['Score satura em 0 e 100', scoreFromZ(10, true) === 100 && scoreFromZ(-10, true) === 0],
   ];
