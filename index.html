@@ -33,7 +33,7 @@
     #app, #auth-gate {
       background: transparent !important;
     }
-    #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail, #sleep-detail-page, #strain-detail-page {
+    #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail, #sleep-detail-page, #recovery-detail-page, #strain-detail-page {
       background: linear-gradient(135deg, #283339 0%, #101518 100%) fixed !important;
       background-attachment: fixed !important;
     }
@@ -191,10 +191,10 @@
       min-height: 100%;
     }
     #app, #auth-gate { background: transparent !important; }
-    #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail, #sleep-detail-page, #strain-detail-page {
+    #activity-sheet, #activity-picker, #sport-start-sheet, #sport-monitor, #activity-detail, #sleep-detail-page, #recovery-detail-page, #strain-detail-page {
       background: linear-gradient(135deg, #283339 0%, #101518 100%) fixed !important;
     }
-    #activity-sheet, #activity-picker, #activity-detail, #sleep-detail-page { scrollbar-width: thin; scrollbar-color: #2A323B #111518; }
+    #activity-sheet, #activity-picker, #activity-detail, #sleep-detail-page, #recovery-detail-page { scrollbar-width: thin; scrollbar-color: #2A323B #111518; }
     #activity-detail::-webkit-scrollbar { width: 8px; }
     #activity-detail::-webkit-scrollbar-track { background: #111518; }
     #activity-detail::-webkit-scrollbar-thumb { background: #2A323B; border-radius: 9999px; }
@@ -510,6 +510,139 @@
     #sleep-detail-page #sdp-score-factors {
       background: radial-gradient(circle at 50% 0%, #3C4249 0%, #2B3036 28%, #1A1E23 60%, #121518 100%);
     }
+    /* ===== Página de detalhes da Recuperação (#recovery-detail-page) ===== */
+    #recovery-detail-page {
+      background: radial-gradient(circle at 50% 18%, #222930 0%, #14191E 48%, #0C0F13 100%) fixed !important;
+      background-attachment: fixed !important;
+    }
+    #recovery-detail-page #rdp-score-ring {
+      filter: drop-shadow(0 12px 30px rgba(0,0,0,.38));
+    }
+    #recovery-detail-page #rdp-score-progress {
+      transition: stroke-dashoffset .5s ease, stroke .3s ease, opacity .25s ease;
+    }
+    #recovery-detail-page #rdp-score-ring img {
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,.35));
+    }
+    #recovery-detail-page #rdp-score-value,
+    #recovery-detail-page .rdp-metric-value,
+    #recovery-detail-page .rdp-metric-avg {
+      font-family: "DINPro-Bold", "DIN Pro", Bahnschrift, "Arial Narrow", sans-serif;
+      font-style: normal;
+      font-weight: 700;
+      font-synthesis: none;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+    }
+    #recovery-detail-page #rdp-score-value {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      line-height: 1;
+      letter-spacing: -.04em;
+    }
+    #recovery-detail-page #rdp-score-unit {
+      font-size: .56em;
+      letter-spacing: normal;
+      margin-left: 1px;
+    }
+    #recovery-detail-page #rdp-metrics-card {
+      background: radial-gradient(circle at 50% 0%, #2A3037 0%, #1B2026 32%, #13171C 72%, #101317 100%);
+      border: 1px solid rgba(255,255,255,.045);
+      box-shadow: 0 12px 32px rgba(0,0,0,.36);
+    }
+    #recovery-detail-page .rdp-metric-value {
+      font-size: 24px;
+      line-height: 1;
+      letter-spacing: -.02em;
+      color: #F4F6F8;
+    }
+    #recovery-detail-page .rdp-metric-avg {
+      margin-right: 17px;
+      font-size: 12px;
+      line-height: 1.1;
+      letter-spacing: -.01em;
+      color: #8E99A4;
+    }
+    #recovery-detail-page .rdp-arrow {
+      width: 9px;
+      height: 7px;
+      flex-shrink: 0;
+      transition: transform .2s ease, color .2s ease;
+    }
+    #recovery-detail-page .rdp-arrow.is-up { transform: rotate(0deg); }
+    #recovery-detail-page .rdp-arrow.is-down { transform: rotate(180deg); }
+    #recovery-detail-page .rdp-arrow.is-good { color: #00D39E; }
+    #recovery-detail-page .rdp-arrow.is-warn { color: #F5A623; }
+    #recovery-detail-page .rdp-arrow[hidden] { display: block; visibility: hidden; }
+    #recovery-detail-page .rdp-trend-card {
+      background: linear-gradient(180deg, #21262D 0%, #191D23 55%, #161A1F 100%);
+      border: 1px solid rgba(255,255,255,.048);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0,0,0,.32);
+    }
+    #recovery-detail-page .rdp-trend-head {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px 10px;
+      border: 0;
+      background: transparent;
+      color: #F4F6F8;
+      text-align: left;
+      cursor: pointer;
+    }
+    #recovery-detail-page .rdp-trend-head:focus-visible {
+      outline: 2px solid #c6ff00;
+      outline-offset: -2px;
+      border-radius: 16px;
+    }
+    #recovery-detail-page .rdp-trend-title {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: #F4F6F8;
+    }
+    #recovery-detail-page .rdp-trend-chevron {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      color: #8E99A4;
+      transition: transform .2s ease, color .2s ease;
+    }
+    #recovery-detail-page .rdp-trend-head:hover .rdp-trend-chevron { color: #F4F6F8; }
+    #recovery-detail-page .rdp-trend-head[aria-expanded="true"] .rdp-trend-chevron {
+      transform: rotate(90deg);
+      color: #F4F6F8;
+    }
+    #recovery-detail-page .rdp-trend-summary {
+      margin: 0 16px 6px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(9,11,14,.55);
+      font-size: 11px;
+      line-height: 1.45;
+      color: #B7C0C8;
+    }
+    #recovery-detail-page .rdp-trend-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      padding: 0 8px 10px;
+      user-select: none;
+    }
+    #recovery-detail-page .rdp-chart-val {
+      font-family: "DINPro-Bold", "DIN Pro", Bahnschrift, "Arial Narrow", sans-serif;
+      font-weight: 700;
+      font-variant-numeric: lining-nums tabular-nums;
+      font-feature-settings: "lnum" 1, "tnum" 1;
+    }
+    #recovery-detail-page .rdp-day-hit { cursor: pointer; }
+    #recovery-detail-page .rdp-day-hit:hover rect.rdp-hit-bg { fill: rgba(255,255,255,.045); }
     @media (prefers-reduced-motion: no-preference) {
       .sleep-phase-fill { animation: sleep-phase-grow .45s ease-out both; }
       .sleep-phase:nth-child(2) .sleep-phase-fill { animation-delay: .04s; }
@@ -1725,6 +1858,183 @@
         <div id="sdp-sleep" class="mt-3" hidden></div>
 
         <p id="sdp-chart-note" class="mt-3 px-1 text-[10px] leading-relaxed text-white/35"></p>
+      </div>
+    </div>
+
+    <!-- ============ PÁGINA DE DETALHES DA RECUPERAÇÃO (anel Recuperação da dashboard) ============ -->
+    <div id="recovery-detail-page" role="dialog" aria-modal="true" aria-labelledby="rdp-title" hidden class="fixed inset-0 z-[82] overflow-y-auto">
+      <div class="mx-auto w-full max-w-[420px] px-5 pb-10 pt-6">
+        <div class="flex items-center justify-between gap-3">
+          <button id="rdp-back" type="button" aria-label="Voltar"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-neon transition">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <h2 id="rdp-title" class="min-w-0 flex-1 truncate text-center text-sm font-extrabold uppercase tracking-[0.2em] text-white">Hoje</h2>
+          <button id="rdp-info-btn" type="button" aria-label="Informações sobre a Recuperação" aria-expanded="false" aria-controls="rdp-info-panel"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white/75 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-neon transition">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.25" />
+              <path d="M12 11v5" stroke-width="1.75" />
+              <circle cx="12" cy="8" r="0.7" fill="currentColor" stroke="none" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Painel informativo acionado pelo botão (i) -->
+        <section id="rdp-info-panel" aria-label="Detalhes do cálculo de Recuperação" hidden
+          class="mt-4 rounded-2xl border border-white/10 bg-[#151A20]/95 p-4 text-xs leading-relaxed text-white/75 shadow-xl">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-[11px] font-extrabold uppercase tracking-[0.16em] text-white">Sobre a Recuperação</h3>
+            <button id="rdp-info-close" type="button" aria-label="Fechar informações"
+              class="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white/55 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-neon">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <p id="rdp-info-status" class="mt-2 text-white/90"></p>
+          <p class="mt-2.5 text-[11px] text-white/60">Calculada por normalização pessoal (Z-score) combinando <strong class="text-white/85">Variabilidade da FC (50%)</strong>, <strong class="text-white/85">FC de Repouso (25%)</strong> e <strong class="text-white/85">Desempenho do Sono (25%)</strong> em relação à sua linha de base.</p>
+          <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
+            <span class="inline-flex items-center gap-1.5 text-white/85"><span class="size-2 rounded-full bg-[#1aec03]" aria-hidden="true"></span>Verde 67–100%</span>
+            <span class="inline-flex items-center gap-1.5 text-white/85"><span class="size-2 rounded-full bg-[#ffde02]" aria-hidden="true"></span>Amarelo 34–66%</span>
+            <span class="inline-flex items-center gap-1.5 text-white/85"><span class="size-2 rounded-full bg-[#ca031b]" aria-hidden="true"></span>Vermelho 0–33%</span>
+          </div>
+          <p class="mt-2.5 text-[10px] text-white/45">As setas abaixo comparam o dia exibido com a média dos últimos 7 dias anteriores. Índice informativo, não é diagnóstico médico.</p>
+        </section>
+
+        <!-- Anel central grande -->
+        <div class="mt-7 flex flex-col items-center text-center">
+          <div id="rdp-score-ring" role="img" aria-label="Recuperação: pontuação indisponível" aria-describedby="rdp-score-description" class="relative size-60 sm:size-64">
+            <svg viewBox="0 0 120 120" class="size-full -rotate-90" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#343B41" stroke-width="8.5" />
+              <circle id="rdp-score-progress" cx="60" cy="60" r="52" pathLength="100" fill="none" stroke="#ffde02" stroke-width="8.5" stroke-linecap="butt" stroke-dasharray="100 100" stroke-dashoffset="100" style="opacity:0" />
+            </svg>
+            <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6">
+              <img src="/images/loopo.png" alt="Loop" width="640" height="166" draggable="false" oncontextmenu="return false"
+                class="pointer-events-none mb-2.5 h-[17px] w-auto select-none opacity-60"
+                style="-webkit-user-drag:none;-webkit-touch-callout:none;user-select:none" aria-hidden="true" />
+              <span id="rdp-score-value" class="text-[4.25rem] sm:text-[4.65rem] font-bold text-white"><span id="rdp-score-number">--</span><span id="rdp-score-unit"></span></span>
+              <span class="mt-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-white/95">Recuperação</span>
+            </div>
+          </div>
+          <span id="rdp-score-description" class="sr-only">Recuperação aguardando dados.</span>
+        </div>
+
+        <!-- Card de componentes com pontinha triangular central no topo -->
+        <section id="rdp-metrics-card" aria-label="Indicadores da Recuperação" class="relative mt-9 overflow-visible rounded-2xl">
+          <span class="pointer-events-none absolute -top-[8px] left-1/2 size-0 -translate-x-1/2 border-x-[8px] border-b-[8px] border-x-transparent border-b-[#2A3037]" aria-hidden="true"></span>
+          <ul class="divide-y divide-white/[0.06] px-1">
+            <!-- Variabilidade da FC (HRV) -->
+            <li id="rdp-row-hrv" class="flex items-center gap-3.5 px-4 py-4">
+              <span class="flex size-6 shrink-0 items-center justify-center text-[#8E99A4]" aria-hidden="true">
+                <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2.5 12h3.5l2-5 3.2 10 2.6-7 1.7 4h6" />
+                </svg>
+              </span>
+              <span class="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-[0.13em] text-white/95">Variabilidade da FC</span>
+              <span class="flex shrink-0 flex-col items-end gap-1">
+                <span class="flex items-center gap-2">
+                  <span id="rdp-hrv-value" class="rdp-metric-value">--</span>
+                  <svg id="rdp-hrv-arrow" class="rdp-arrow" viewBox="0 0 10 7" aria-hidden="true" hidden><path d="M5 0L10 7H0Z" fill="currentColor" /></svg>
+                </span>
+                <span id="rdp-hrv-avg" class="rdp-metric-avg">--</span>
+              </span>
+            </li>
+
+            <!-- FC de Repouso (RHR) -->
+            <li id="rdp-row-rhr" class="flex items-center gap-3.5 px-4 py-4">
+              <span class="flex size-6 shrink-0 items-center justify-center text-[#8E99A4]" aria-hidden="true">
+                <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18.6 13.2a5.2 5.2 0 0 0 .4-6.9 4.8 4.8 0 0 0-7 0L11 7.4l-1-1.1a4.8 4.8 0 0 0-7 6.8L11 21l3.6-3.6" />
+                  <path d="M18.5 13.5v6" />
+                  <path d="m16 17 2.5 2.5L21 17" />
+                </svg>
+              </span>
+              <span class="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-[0.13em] text-white/95">FC de Repouso</span>
+              <span class="flex shrink-0 flex-col items-end gap-1">
+                <span class="flex items-center gap-2">
+                  <span id="rdp-rhr-value" class="rdp-metric-value">--</span>
+                  <svg id="rdp-rhr-arrow" class="rdp-arrow" viewBox="0 0 10 7" aria-hidden="true" hidden><path d="M5 0L10 7H0Z" fill="currentColor" /></svg>
+                </span>
+                <span id="rdp-rhr-avg" class="rdp-metric-avg">--</span>
+              </span>
+            </li>
+
+            <!-- Desempenho do Sono (Sleep Performance) -->
+            <li id="rdp-row-sleep" class="flex items-center gap-3.5 px-4 py-4">
+              <span class="flex size-6 shrink-0 items-center justify-center text-[#8E99A4]" aria-hidden="true">
+                <svg class="size-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.7 6.7 0 0 0 10.8 10.8Z" />
+                </svg>
+              </span>
+              <span class="min-w-0 flex-1 truncate text-[11px] font-extrabold uppercase tracking-[0.13em] text-white/95">Desempenho do Sono</span>
+              <span class="flex shrink-0 flex-col items-end gap-1">
+                <span class="flex items-center gap-2">
+                  <span id="rdp-sleep-value" class="rdp-metric-value">--%</span>
+                  <svg id="rdp-sleep-arrow" class="rdp-arrow" viewBox="0 0 10 7" aria-hidden="true" hidden><path d="M5 0L10 7H0Z" fill="currentColor" /></svg>
+                </span>
+                <span id="rdp-sleep-avg" class="rdp-metric-avg">--%</span>
+              </span>
+            </li>
+          </ul>
+
+          <!-- Caixinha de legenda: Hoje vs. últimos 7 dias -->
+          <div id="rdp-legend" class="mx-3 mb-3 mt-1 flex items-center gap-2.5 rounded-xl border border-white/[0.04] bg-[#090B0E]/90 px-3.5 py-2.5 text-xs">
+            <span class="inline-flex items-center gap-1" aria-hidden="true">
+              <svg class="w-2.5 h-2 text-[#00D39E]" viewBox="0 0 10 7"><path d="M5 0L10 7H0Z" fill="currentColor" /></svg>
+              <svg class="w-2.5 h-2 text-[#F5A623] rotate-180" viewBox="0 0 10 7"><path d="M5 0L10 7H0Z" fill="currentColor" /></svg>
+            </span>
+            <p class="min-w-0 truncate text-[12px] leading-none">
+              <strong id="rdp-legend-day" class="font-bold text-white">Hoje</strong>
+              <span class="text-[#8E99A4]"> vs. últimos 7 dias</span>
+            </p>
+          </div>
+        </section>
+
+        <!-- ============ TENDÊNCIAS DA SEMANA (últimos 7 dias) ============ -->
+        <section id="rdp-weekly-trends" aria-labelledby="rdp-trends-heading" class="mt-8">
+          <h3 id="rdp-trends-heading" class="mb-3.5 px-0.5 text-[18px] font-bold tracking-tight text-white">Tendências da Semana</h3>
+
+          <div class="space-y-3.5">
+            <!-- 1. Recuperação (barras por zona) -->
+            <article id="rdp-trend-recovery" class="rdp-trend-card">
+              <button id="rdp-trend-btn-recovery" type="button" class="rdp-trend-head" aria-expanded="false" aria-controls="rdp-trend-summary-recovery">
+                <span class="rdp-trend-title">Recuperação</span>
+                <svg class="rdp-trend-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" /></svg>
+              </button>
+              <div id="rdp-trend-summary-recovery" class="rdp-trend-summary" hidden></div>
+              <svg id="rdp-chart-recovery" viewBox="0 0 350 206" class="rdp-trend-svg" role="img" aria-label="Gráfico dos últimos 7 dias de Recuperação"></svg>
+            </article>
+
+            <!-- 2. Variabilidade da FC (linha com nós) -->
+            <article id="rdp-trend-hrv" class="rdp-trend-card">
+              <button id="rdp-trend-btn-hrv" type="button" class="rdp-trend-head" aria-expanded="false" aria-controls="rdp-trend-summary-hrv">
+                <span class="rdp-trend-title">Variabilidade da FC</span>
+                <svg class="rdp-trend-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" /></svg>
+              </button>
+              <div id="rdp-trend-summary-hrv" class="rdp-trend-summary" hidden></div>
+              <svg id="rdp-chart-hrv" viewBox="0 0 350 206" class="rdp-trend-svg" role="img" aria-label="Gráfico dos últimos 7 dias de Variabilidade da FC"></svg>
+            </article>
+
+            <!-- 3. FC de Repouso (linha com nós) -->
+            <article id="rdp-trend-rhr" class="rdp-trend-card">
+              <button id="rdp-trend-btn-rhr" type="button" class="rdp-trend-head" aria-expanded="false" aria-controls="rdp-trend-summary-rhr">
+                <span class="rdp-trend-title">FC de Repouso</span>
+                <svg class="rdp-trend-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" /></svg>
+              </button>
+              <div id="rdp-trend-summary-rhr" class="rdp-trend-summary" hidden></div>
+              <svg id="rdp-chart-rhr" viewBox="0 0 350 206" class="rdp-trend-svg" role="img" aria-label="Gráfico dos últimos 7 dias de FC de Repouso"></svg>
+            </article>
+
+            <!-- 4. Desempenho do sono (barras verticais) -->
+            <article id="rdp-trend-sleep" class="rdp-trend-card">
+              <button id="rdp-trend-btn-sleep" type="button" class="rdp-trend-head" aria-expanded="false" aria-controls="rdp-trend-summary-sleep">
+                <span class="rdp-trend-title">Desempenho do sono</span>
+                <svg class="rdp-trend-chevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6" /></svg>
+              </button>
+              <div id="rdp-trend-summary-sleep" class="rdp-trend-summary" hidden></div>
+              <svg id="rdp-chart-sleep" viewBox="0 0 350 206" class="rdp-trend-svg" role="img" aria-label="Gráfico dos últimos 7 dias de Desempenho do sono"></svg>
+            </article>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -4606,6 +4916,12 @@
       var deviceHistoryPollTimer = null;
       var deviceHistoryPollBusy = false;
       var lastDeviceHistoryPollAt = 0;
+      // Polling da bateria: o estado de carga (carregando/completa) muda em tempo
+      // real quando a pulseira é ligada/desligada do carregador, mas a pulseira
+      // não envia notificação espontânea — é preciso consultar periodicamente.
+      var batteryPollTimer = null;
+      var batteryPollBusy = false;
+      var lastBatteryPollAt = 0;
       var SPORT_FRAME_MAX = 1024;
 
       function emitSportEvent(event) {
@@ -6431,11 +6747,58 @@
         if (!lastDeviceHistoryPollAt) { scheduleDeviceHistoryPoll(deviceHistoryPollInterval()); return; }
         scheduleDeviceHistoryPoll();
       }
+
+      /* ---------- Polling da bateria (estado de carga em tempo real) ---------- */
+      // A pulseira não notifica espontaneamente quando começa/para de carregar:
+      // sem polling, o ícone "carregando" só mudaria ao recarregar a página.
+      // Intervalo curto com a tela visível para o estado aparecer na hora;
+      // mais espaçado em segundo plano para economizar bateria do celular.
+      function batteryPollInterval() { return document.hidden ? 30000 : 10000; }
+      function scheduleBatteryPoll(delay) {
+        if (batteryPollTimer) clearTimeout(batteryPollTimer);
+        var interval = batteryPollInterval();
+        var elapsed = lastBatteryPollAt ? Date.now() - lastBatteryPollAt : 0;
+        var wait = Number.isFinite(delay) ? delay : Math.max(1000, interval - elapsed);
+        batteryPollTimer = setTimeout(runBatteryPoll, Math.max(250, wait));
+      }
+      async function runBatteryPoll() {
+        batteryPollTimer = null;
+        if (batteryPollBusy) { scheduleBatteryPoll(5000); return; }
+        if (!isDeviceConnected() || !BLE.cmdChar) {
+          // Desconectado: agenda nova tentativa para retomar sozinho ao reconectar.
+          scheduleBatteryPoll();
+          return;
+        }
+        if (BLE.connecting || syncingHistory || sportListeners.length || intervalCommandPending()) {
+          // Não interrompe conexão inicial, sincronização de histórico, fluxo esportivo
+          // ao vivo nem comando de intervalo em andamento.
+          scheduleBatteryPoll(5000);
+          return;
+        }
+        batteryPollBusy = true;
+        try {
+          await writeBatteryCommand(BLE.cmdChar);
+        } catch (batteryError) {
+          console.warn('[LoopBLE] Falha ao consultar a bateria:', batteryError);
+        } finally {
+          batteryPollBusy = false;
+          lastBatteryPollAt = Date.now();
+          scheduleBatteryPoll();
+        }
+      }
+      function rescheduleBatteryPoll() {
+        if (!lastBatteryPollAt) { scheduleBatteryPoll(batteryPollInterval()); return; }
+        scheduleBatteryPoll();
+      }
       window.addEventListener('hashchange', function () {
         if (window.location.hash !== '#sincronizar' && deviceTab !== 'status') setDeviceTab('status');
         rescheduleDeviceHistoryPoll();
+        rescheduleBatteryPoll();
       });
-      document.addEventListener('visibilitychange', rescheduleDeviceHistoryPoll);
+      document.addEventListener('visibilitychange', function () {
+        rescheduleDeviceHistoryPoll();
+        rescheduleBatteryPoll();
+      });
 
       async function handleSyncClick() {
         if (BLE.connecting) return { ok: false, error: 'A conexão da pulseira ainda está sendo preparada.' };
@@ -11731,6 +12094,714 @@
         rotulos: ROTULOS, getConfig: function () { return clonarConfig(config); },
         conta: chaveStorage, salvarPainel: salvarPainel, abrirEditor: abrirEditor, fecharEditor: fecharEditor
       };
+    })();
+  </script>
+  <script id="loop-recovery-detail">
+    /* ================= PÁGINA DE DETALHES: RECUPERAÇÃO =================
+       Abre ao clicar no anel Recuperação da dashboard. Exibe o anel grande
+       (logo loopo.png, percentual e zona), os 3 componentes reais (Variabilidade
+       da FC, FC de Repouso e Desempenho do Sono) comparados com a média dos
+       7 dias anteriores com setas de tendência, e painel informativo (i). */
+    window.LoopRecoveryDetail = (function () {
+      'use strict';
+      var DIAS_MEDIA = 7;
+      var DIAS_TENDENCIA = 7;
+      var DIAS_SEMANA_PT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function $(id) { return typeof document !== 'undefined' ? document.getElementById(id) : null; }
+      function pad(v) { return String(v).padStart(2, '0'); }
+      function chaveDia(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+      function numero(v) {
+        if (v === null || v === undefined || v === '') return null;
+        var n = typeof v === 'string' ? Number(v.trim().replace(',', '.')) : v;
+        return typeof n === 'number' && isFinite(n) ? n : null;
+      }
+      function diaSelecionado() {
+        var d = typeof window !== 'undefined' && window.LoopDashboardDay && typeof window.LoopDashboardDay.getDate === 'function'
+          ? window.LoopDashboardDay.getDate() : new Date();
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+      }
+      function metricasDoApp() {
+        try {
+          return window.PerfData && typeof window.PerfData.getMetricsHistory === 'function'
+            ? window.PerfData.getMetricsHistory() || [] : [];
+        } catch (error) { return []; }
+      }
+      function perfilDoApp() {
+        try {
+          return window.PerfData && typeof window.PerfData.getProfile === 'function'
+            ? window.PerfData.getProfile() || {} : {};
+        } catch (error) { return {}; }
+      }
+      function noiteDoApp(dia) {
+        try {
+          return window.LoopBLE && typeof window.LoopBLE.getSleepForDay === 'function'
+            ? window.LoopBLE.getSleepForDay(dia) : null;
+        } catch (error) { return null; }
+      }
+      function bleHojeDoApp() {
+        try {
+          return window.LoopBLE && typeof window.LoopBLE.getTodaySleepMetricValues === 'function'
+            ? window.LoopBLE.getTodaySleepMetricValues() : null;
+        } catch (error) { return null; }
+      }
+      function metricaDoDia(dia, lista) {
+        var doDia = (Array.isArray(lista) ? lista : []).filter(function (m) { return m && m.recorded_on === dia; });
+        doDia.sort(function (a, b) { return String(b.recorded_at || '').localeCompare(String(a.recorded_at || '')); });
+        return doDia[0] || null;
+      }
+      function metaSonoDe(perfil) {
+        var g = perfil && numero(perfil.sleep_goal);
+        if (g !== null && g > 0 && g <= 24) return { valor: g, fonte: 'configured' };
+        var def = typeof window !== 'undefined' && window.PerfData && window.PerfData.DEFAULT_SLEEP_GOAL
+          ? window.PerfData.DEFAULT_SLEEP_GOAL : 8;
+        return { valor: def, fonte: 'default' };
+      }
+      function sleepScoreDe(metrica, meta) {
+        if (!metrica) return null;
+        var salvo = numero(metrica['sleep_%']);
+        if (salvo !== null && Number.isInteger(salvo) && salvo >= 0 && salvo <= 100) return salvo;
+        if (typeof window !== 'undefined' && window.PerformanceSleep && typeof window.PerformanceSleep.explain === 'function') {
+          try {
+            var res = window.PerformanceSleep.explain(metrica, meta.valor, { goalSource: meta.fonte });
+            if (res && Number.isInteger(res.score) && res.score >= 0 && res.score <= 100) return res.score;
+          } catch (error) {}
+        }
+        return null;
+      }
+      function extrairIndicadores(dia, metricas, obterNoite, meta, bleHoje, diaHoje) {
+        var m = metricaDoDia(dia, metricas);
+        var noite = obterNoite(dia);
+        if (!m && dia === diaHoje && bleHoje) {
+          m = Object.assign({}, bleHoje, {
+            id: 'loop-sleep-today',
+            recorded_at: new Date().toISOString(),
+            recorded_on: diaHoje,
+            fromBle: true
+          });
+        }
+        // VFC (RMSSD): rejeita 0 e valores < 5 ms ou > 500 ms.
+        var hrv = m ? numero(m.hrv_ms) : null;
+        if (hrv === null || hrv < 5 || hrv > 500) {
+          var hrvNoite = noite ? numero(noite.hrvNoturno) : null;
+          hrv = hrvNoite !== null && hrvNoite >= 5 && hrvNoite <= 500 ? hrvNoite : null;
+        }
+        // FC de Repouso: faixa fisiológica 30–120 bpm.
+        var rhr = m ? numero(m.rhr_bpm) : null;
+        if (rhr === null || rhr < 30 || rhr > 120) {
+          var rhrNoite = noite ? numero(noite.fcRepouso) : null;
+          rhr = rhrNoite !== null && rhrNoite >= 30 && rhrNoite <= 120 ? rhrNoite : null;
+        }
+        // Desempenho do Sono (%): 0–100.
+        var sleep = sleepScoreDe(m, meta);
+        return { hrv: hrv, rhr: rhr, sleep: sleep, metrica: m };
+      }
+      function comparar(valor, media, menorMelhor) {
+        if (valor === null || media === null) return { direction: null, sentiment: null };
+        var a = Math.round(valor), b = Math.round(media);
+        if (a === b) return { direction: null, sentiment: null };
+        var direction = a > b ? 'up' : 'down';
+        var sentiment = menorMelhor
+          ? (direction === 'down' ? 'good' : 'warn')
+          : (direction === 'up' ? 'good' : 'warn');
+        return { direction: direction, sentiment: sentiment };
+      }
+
+      function ehDataValida(v) { return Boolean(v && typeof v.getTime === 'function' && isFinite(v.getTime())); }
+
+      // Cálculo puro: pode ser chamado nos testes passando `fontes`.
+      function compute(dataBase, fontes) {
+        var base = ehDataValida(dataBase) ? new Date(dataBase.getFullYear(), dataBase.getMonth(), dataBase.getDate(), 12) : diaSelecionado();
+        var hojeRef = fontes && ehDataValida(fontes.hoje) ? chaveDia(fontes.hoje) : chaveDia(new Date());
+        var dia = chaveDia(base);
+        var ehHoje = dia === hojeRef;
+        var rotuloDia = ehHoje ? 'Hoje' : pad(base.getDate()) + '/' + pad(base.getMonth() + 1);
+
+        var metricas = fontes && Array.isArray(fontes.metricas) ? fontes.metricas : metricasDoApp();
+        var perfil = fontes && fontes.perfil ? fontes.perfil : perfilDoApp();
+        var obterNoite = fontes && typeof fontes.noiteDoDia === 'function' ? fontes.noiteDoDia : noiteDoApp;
+        var bleHoje = fontes && fontes.bleHoje !== undefined ? fontes.bleHoje : bleHojeDoApp();
+        var meta = metaSonoDe(perfil);
+
+        var atual = extrairIndicadores(dia, metricas, obterNoite, meta, bleHoje, hojeRef);
+        var somas = { hrv: 0, rhr: 0, sleep: 0 };
+        var contagens = { hrv: 0, rhr: 0, sleep: 0 };
+        for (var i = 1; i <= DIAS_MEDIA; i++) {
+          var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i, 12);
+          var ant = extrairIndicadores(chaveDia(d), metricas, obterNoite, meta, null, hojeRef);
+          ['hrv', 'rhr', 'sleep'].forEach(function (k) {
+            if (ant[k] !== null) { somas[k] += ant[k]; contagens[k] += 1; }
+          });
+        }
+        var medias = {
+          hrv: contagens.hrv ? somas.hrv / contagens.hrv : null,
+          rhr: contagens.rhr ? somas.rhr / contagens.rhr : null,
+          sleep: contagens.sleep ? somas.sleep / contagens.sleep : null
+        };
+
+        var PR = typeof window !== 'undefined' ? window.PerformanceRecovery : null;
+        function avaliarRecuperacaoDoDia(ind) {
+          var recMetric = ind.metrica;
+          if (recMetric && recMetric['sleep_%'] === undefined && ind.sleep !== null) {
+            recMetric = Object.assign({}, recMetric, { 'sleep_%': ind.sleep });
+          }
+          var savedVal = recMetric && typeof recMetric.recovery_pct === 'number' && Number.isInteger(recMetric.recovery_pct) && recMetric.recovery_pct >= 0 && recMetric.recovery_pct <= 100
+            ? recMetric.recovery_pct : null;
+          var sc = savedVal;
+          var src = 'saved';
+          var inf = null;
+          var fr = null;
+          if (recMetric && PR && typeof PR.explain === 'function') {
+            inf = PR.explain(metricas, recMetric);
+            if (savedVal === null) {
+              if (inf && Number.isFinite(inf.score)) { sc = inf.score; src = 'calculated'; }
+            } else {
+              fr = inf && Number.isFinite(inf.score) ? inf.score : null;
+            }
+          }
+          var zk = sc !== null && PR && typeof PR.zoneOf === 'function' ? PR.zoneOf(sc) : null;
+          var zn = zk && PR && PR.ZONES ? PR.ZONES[zk] : null;
+          return { recMetric: recMetric, score: sc, source: src, info: inf, fresh: fr, zoneKey: zk, zone: zn };
+        }
+
+        // Pontuação da Recuperação do dia selecionado: mesma regra do anel da dashboard.
+        var avalAtual = avaliarRecuperacaoDoDia(atual);
+        var recMetric = avalAtual.recMetric;
+        var score = avalAtual.score;
+        var source = avalAtual.source;
+        var info = avalAtual.info;
+        var fresh = avalAtual.fresh;
+        var zoneKey = avalAtual.zoneKey;
+        var zone = avalAtual.zone;
+
+        // Série cronológica de 7 dias para "Tendências da Semana" (base - 6 ... base).
+        // Se uma data de janela for informada (`fontes.janelaBase`), mantém a janela de 7 dias
+        // ancorada nela e apenas move a coluna selecionada (`isSelected`) ao tocar num dia.
+        var janelaRef = fontes && ehDataValida(fontes.janelaBase)
+          ? new Date(fontes.janelaBase.getFullYear(), fontes.janelaBase.getMonth(), fontes.janelaBase.getDate(), 12)
+          : base;
+        var trendDays = [];
+        for (var offset = DIAS_TENDENCIA - 1; offset >= 0; offset--) {
+          var td = new Date(janelaRef.getFullYear(), janelaRef.getMonth(), janelaRef.getDate() - offset, 12);
+          var tKey = chaveDia(td);
+          var tInd = tKey === dia ? atual : extrairIndicadores(tKey, metricas, obterNoite, meta, tKey === hojeRef ? bleHoje : null, hojeRef);
+          var tAval = tKey === dia ? avalAtual : avaliarRecuperacaoDoDia(tInd);
+          trendDays.push({
+            dayKey: tKey,
+            date: td,
+            weekday: DIAS_SEMANA_PT[td.getDay()],
+            dayNumber: td.getDate(),
+            isSelected: tKey === dia,
+            isToday: tKey === hojeRef,
+            recovery: tAval.score,
+            zoneKey: tAval.zoneKey,
+            zoneColor: tAval.zone ? tAval.zone.color : null,
+            hrv: tInd.hrv === null ? null : Math.round(tInd.hrv),
+            rhr: tInd.rhr === null ? null : Math.round(tInd.rhr),
+            sleep: tInd.sleep === null ? null : Math.round(tInd.sleep)
+          });
+        }
+        function resumirSerie(chave) {
+          var vals = [];
+          trendDays.forEach(function (item) {
+            if (typeof item[chave] === 'number' && isFinite(item[chave])) vals.push(item[chave]);
+          });
+          if (!vals.length) return { count: 0, avg: null, min: null, max: null };
+          var soma = 0, min = vals[0], max = vals[0];
+          for (var vi = 0; vi < vals.length; vi++) {
+            var v = vals[vi];
+            soma += v;
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+          return { count: vals.length, avg: Math.round(soma / vals.length), min: Math.round(min), max: Math.round(max) };
+        }
+        var trends = {
+          days: trendDays,
+          summary: {
+            recovery: resumirSerie('recovery'),
+            hrv: resumirSerie('hrv'),
+            rhr: resumirSerie('rhr'),
+            sleep: resumirSerie('sleep')
+          }
+        };
+
+        var statusText;
+        if (score !== null && zone) {
+          statusText = 'Recuperação de ' + score + '% (zona ' + zone.label + '). ' +
+            (source === 'saved'
+              ? 'Pontuação registrada na gravação deste dia. '
+              : 'Calculada a partir do histórico atual. ') +
+            (info && !info.provisional && info.baselineRecords
+              ? 'Linha de base com ' + info.baselineRecords + ' registro(s). '
+              : (info && info.provisional ? 'Linha de base provisória. ' : '')) +
+            (info && info.reason ? info.reason + ' ' : '') +
+            (source === 'saved' && fresh !== null && fresh !== score
+              ? 'Com a fórmula atual e estes mesmos dados, o cálculo daria ' + fresh + '%.'
+              : '');
+        } else if (recMetric) {
+          statusText = 'Pontuação indisponível para este dia. ' + (info && info.reason ? info.reason : 'Dados insuficientes para calcular a recuperação.');
+        } else {
+          statusText = 'Nenhum registro encontrado para ' + (ehHoje ? 'hoje' : rotuloDia) + '. Sincronize a pulseira ou registre os dados em Sincronizar.';
+        }
+
+        return {
+          dia: dia,
+          ehHoje: ehHoje,
+          rotuloDia: rotuloDia,
+          score: score,
+          source: source,
+          zoneKey: zoneKey,
+          zone: zone,
+          info: info,
+          statusText: statusText.trim(),
+          metrics: {
+            hrv: Object.assign({ value: atual.hrv, avg: medias.hrv, daysInAvg: contagens.hrv }, comparar(atual.hrv, medias.hrv, false)),
+            rhr: Object.assign({ value: atual.rhr, avg: medias.rhr, daysInAvg: contagens.rhr }, comparar(atual.rhr, medias.rhr, true)),
+            sleep: Object.assign({ value: atual.sleep, avg: medias.sleep, daysInAvg: contagens.sleep }, comparar(atual.sleep, medias.sleep, false))
+          },
+          trends: trends
+        };
+      }
+
+      if (typeof document === 'undefined') {
+        return { compute: compute, open: function () {}, close: function () {}, render: function () { return null; } };
+      }
+
+      var pagina = $('recovery-detail-page');
+      var gatilho = $('conclusion-recovery');
+      var btnBack = $('rdp-back');
+      var btnInfo = $('rdp-info-btn');
+      var btnInfoClose = $('rdp-info-close');
+      var infoPanel = $('rdp-info-panel');
+      var gatilhoFoco = null;
+      var janelaAtiva = null;
+      var diaFocado = null;
+
+      function setInfoOpen(open) {
+        if (!infoPanel || !btnInfo) return;
+        infoPanel.hidden = !open;
+        btnInfo.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      function svgEl(tag, attrs, text) {
+        var node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) { node.setAttribute(k, String(attrs[k])); });
+        }
+        if (text !== undefined && text !== null) node.textContent = String(text);
+        return node;
+      }
+
+      function selecionarDiaDaTendencia(dateObj) {
+        if (!ehDataValida(dateObj)) return;
+        diaFocado = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12);
+        if (window.LoopDashboardDay && typeof window.LoopDashboardDay.select === 'function') {
+          try { window.LoopDashboardDay.select(diaFocado); } catch (error) {}
+        }
+        render(diaFocado);
+      }
+
+      function desenharBaseSemanal(svg, days) {
+        var W = 350, xLeft = 10, xRight = 340, yTop = 10, yBot = 158;
+        var step = (W - 28) / 7;
+        var xs = [];
+        for (var i = 0; i < 7; i++) xs.push(14 + step * (i + 0.5));
+
+        // 5 linhas horizontais sutis de grade + linha de base
+        for (var g = 0; g < 5; g++) {
+          var gy = yTop + ((yBot - yTop) * g) / 4;
+          svg.appendChild(svgEl('line', {
+            x1: xLeft, x2: xRight, y1: gy.toFixed(1), y2: gy.toFixed(1),
+            stroke: '#FFFFFF',
+            'stroke-opacity': g === 4 ? '0.13' : '0.055',
+            'stroke-width': '1'
+          }));
+        }
+
+        // Coluna translúcida destacando o dia selecionado (idêntico à foto)
+        days.forEach(function (item, idx) {
+          if (!item.isSelected) return;
+          svg.appendChild(svgEl('rect', {
+            x: (xs[idx] - 16).toFixed(1),
+            y: '6',
+            width: '32',
+            height: '194',
+            rx: '4',
+            fill: '#FFFFFF',
+            'fill-opacity': '0.075'
+          }));
+        });
+
+        var plotGroup = svgEl('g');
+        svg.appendChild(plotGroup);
+
+        // Rótulos de dia da semana + dia do mês e áreas clicáveis por coluna
+        days.forEach(function (item, idx) {
+          var cx = xs[idx];
+          var hit = svgEl('g', {
+            'class': 'rdp-day-hit',
+            tabindex: '0',
+            role: 'button',
+            'aria-label': 'Ver dia ' + pad(item.dayNumber) + '/' + pad(item.date.getMonth() + 1) + ' (' + item.weekday + ')'
+          });
+          hit.appendChild(svgEl('rect', {
+            'class': 'rdp-hit-bg',
+            x: (cx - step / 2).toFixed(1),
+            y: '6',
+            width: step.toFixed(1),
+            height: '194',
+            rx: '5',
+            fill: 'transparent'
+          }));
+          hit.appendChild(svgEl('text', {
+            x: cx.toFixed(1),
+            y: '176',
+            'text-anchor': 'middle',
+            fill: item.isSelected ? '#F4F6F8' : '#8E99A4',
+            'font-family': 'Inter, sans-serif',
+            'font-size': '10.5',
+            'font-weight': item.isSelected ? '700' : '600'
+          }, item.weekday));
+          hit.appendChild(svgEl('text', {
+            x: cx.toFixed(1),
+            y: '191',
+            'text-anchor': 'middle',
+            fill: item.isSelected ? '#F4F6F8' : '#8E99A4',
+            'font-family': 'Inter, sans-serif',
+            'font-size': '11',
+            'font-weight': item.isSelected ? '800' : '600'
+          }, String(item.dayNumber)));
+          hit.addEventListener('click', function () { selecionarDiaDaTendencia(item.date); });
+          hit.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              selecionarDiaDaTendencia(item.date);
+            }
+          });
+          svg.appendChild(hit);
+        });
+
+        return { xs: xs, plotGroup: plotGroup, yTop: 34, yBot: yBot };
+      }
+
+      function desenharGraficoBarras(svgId, days, opcoes) {
+        var svg = $(svgId);
+        if (!svg) return;
+        svg.replaceChildren();
+        var base = desenharBaseSemanal(svg, days);
+        var maxH = base.yBot - base.yTop;
+        var barW = 14;
+        var comDados = 0;
+
+        days.forEach(function (item, idx) {
+          var v = item[opcoes.key];
+          if (typeof v !== 'number' || !isFinite(v)) return;
+          comDados++;
+          var ratio = Math.max(0.05, Math.min(1, v / 100));
+          var h = ratio * maxH;
+          var y = base.yBot - h;
+          var cor = typeof opcoes.colorOf === 'function' ? opcoes.colorOf(item, v) : opcoes.color;
+          base.plotGroup.appendChild(svgEl('rect', {
+            x: (base.xs[idx] - barW / 2).toFixed(1),
+            y: y.toFixed(1),
+            width: String(barW),
+            height: h.toFixed(1),
+            rx: '1.8',
+            fill: cor
+          }));
+          base.plotGroup.appendChild(svgEl('text', {
+            'class': 'rdp-chart-val',
+            x: base.xs[idx].toFixed(1),
+            y: Math.max(20, y - 6).toFixed(1),
+            'text-anchor': 'middle',
+            fill: opcoes.labelColor || cor,
+            'font-size': '12'
+          }, Math.round(v) + (opcoes.suffix || '')));
+        });
+
+        if (!comDados) {
+          base.plotGroup.appendChild(svgEl('text', {
+            x: '175', y: '92', 'text-anchor': 'middle',
+            fill: '#8E99A4', 'font-family': 'Inter, sans-serif', 'font-size': '11', 'font-weight': '600'
+          }, 'Sem dados nos últimos 7 dias'));
+        }
+      }
+
+      function desenharGraficoLinha(svgId, days, opcoes) {
+        var svg = $(svgId);
+        if (!svg) return;
+        svg.replaceChildren();
+        var gradId = svgId + '-grad';
+        var defs = svgEl('defs');
+        var grad = svgEl('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '0', y2: '1' });
+        grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': opcoes.color, 'stop-opacity': '0.20' }));
+        grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': opcoes.color, 'stop-opacity': '0.0' }));
+        defs.appendChild(grad);
+        svg.appendChild(defs);
+
+        var base = desenharBaseSemanal(svg, days);
+        var validos = [];
+        days.forEach(function (item, idx) {
+          var v = item[opcoes.key];
+          if (typeof v === 'number' && isFinite(v)) validos.push({ idx: idx, x: base.xs[idx], v: v });
+        });
+
+        if (!validos.length) {
+          base.plotGroup.appendChild(svgEl('text', {
+            x: '175', y: '92', 'text-anchor': 'middle',
+            fill: '#8E99A4', 'font-family': 'Inter, sans-serif', 'font-size': '11', 'font-weight': '600'
+          }, 'Sem dados nos últimos 7 dias'));
+          return;
+        }
+
+        var minV = validos[0].v, maxV = validos[0].v;
+        validos.forEach(function (p) { if (p.v < minV) minV = p.v; if (p.v > maxV) maxV = p.v; });
+        var span = maxV - minV;
+        var padV = Math.max(span * 0.45, 4);
+        var lo = minV - padV;
+        var hi = maxV + padV;
+        var yTopPlot = 52, yBotPlot = 134;
+
+        var pts = validos.map(function (p) {
+          var ratio = hi > lo ? (p.v - lo) / (hi - lo) : 0.5;
+          var y = yBotPlot - ratio * (yBotPlot - yTopPlot);
+          return { x: p.x, y: y, v: p.v };
+        });
+
+        if (pts.length >= 2) {
+          var areaD = 'M ' + pts[0].x.toFixed(1) + ' ' + base.yBot.toFixed(1);
+          pts.forEach(function (pt) { areaD += ' L ' + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1); });
+          areaD += ' L ' + pts[pts.length - 1].x.toFixed(1) + ' ' + base.yBot.toFixed(1) + ' Z';
+          base.plotGroup.appendChild(svgEl('path', { d: areaD, fill: 'url(#' + gradId + ')' }));
+
+          var lineD = pts.map(function (pt, i) {
+            return (i === 0 ? 'M ' : 'L ') + pt.x.toFixed(1) + ' ' + pt.y.toFixed(1);
+          }).join(' ');
+          base.plotGroup.appendChild(svgEl('path', {
+            d: lineD, fill: 'none', stroke: opcoes.lineColor || '#5B8BB4',
+            'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          }));
+        }
+
+        pts.forEach(function (pt) {
+          base.plotGroup.appendChild(svgEl('circle', {
+            cx: pt.x.toFixed(1), cy: pt.y.toFixed(1), r: '4.2',
+            fill: '#181C22', stroke: opcoes.color, 'stroke-width': '2.3'
+          }));
+          base.plotGroup.appendChild(svgEl('text', {
+            'class': 'rdp-chart-val',
+            x: pt.x.toFixed(1),
+            y: (pt.y - 10).toFixed(1),
+            'text-anchor': 'middle',
+            fill: opcoes.labelColor || '#8AC0EA',
+            'font-size': '12'
+          }, String(Math.round(pt.v))));
+        });
+      }
+
+      function preencherResumoTendencia(id, titulo, resumo, unidade) {
+        var box = $(id);
+        if (!box) return;
+        if (!resumo || !resumo.count) {
+          box.textContent = 'Nenhum registro de ' + titulo + ' nos 7 dias exibidos.';
+          return;
+        }
+        box.textContent = 'Média da semana: ' + resumo.avg + unidade +
+          ' · Mín: ' + resumo.min + unidade +
+          ' · Máx: ' + resumo.max + unidade +
+          ' (' + resumo.count + (resumo.count === 1 ? ' dia com dado' : ' dias com dados') + '). Toque em uma coluna do gráfico para ver aquele dia.';
+      }
+
+      function pintarLinha(prefix, label, dados, sufixo) {
+        var valEl = $(prefix + '-value');
+        var avgEl = $(prefix + '-avg');
+        var arrowEl = $(prefix + '-arrow');
+        var rowEl = $('rdp-row-' + prefix.replace('rdp-', ''));
+        var vTxt = dados.value === null ? '--' + sufixo : Math.round(dados.value) + sufixo;
+        var aTxt = dados.avg === null ? '--' + sufixo : Math.round(dados.avg) + sufixo;
+        if (valEl) valEl.textContent = vTxt;
+        if (avgEl) avgEl.textContent = aTxt;
+        if (arrowEl) {
+          if (dados.direction && dados.sentiment) {
+            arrowEl.removeAttribute('hidden');
+            arrowEl.setAttribute('class', 'rdp-arrow is-' + dados.direction + ' is-' + dados.sentiment);
+          } else {
+            arrowEl.setAttribute('hidden', '');
+            arrowEl.setAttribute('class', 'rdp-arrow');
+          }
+        }
+        if (rowEl) {
+          var tendTexto = dados.direction === 'up' ? ', acima da média' : dados.direction === 'down' ? ', abaixo da média' : '';
+          rowEl.setAttribute('aria-label', label + ': ' + (dados.value === null ? 'sem dado' : vTxt) +
+            '. Média dos últimos 7 dias: ' + (dados.avg === null ? 'sem dado' : aTxt) + tendTexto + '.');
+        }
+      }
+
+      function render(dataBase) {
+        if (!pagina) return null;
+        var alvo = ehDataValida(dataBase) ? dataBase : (ehDataValida(diaFocado) ? diaFocado : diaSelecionado());
+        if (!ehDataValida(janelaAtiva)) janelaAtiva = alvo;
+        var d = compute(alvo, { janelaBase: janelaAtiva });
+        var titleEl = $('rdp-title');
+        var legendDayEl = $('rdp-legend-day');
+        var numEl = $('rdp-score-number');
+        var unitEl = $('rdp-score-unit');
+        var progEl = $('rdp-score-progress');
+        var ringEl = $('rdp-score-ring');
+        var descEl = $('rdp-score-description');
+        var infoStatusEl = $('rdp-info-status');
+
+        if (titleEl) titleEl.textContent = d.rotuloDia;
+        if (legendDayEl) legendDayEl.textContent = d.rotuloDia;
+        if (numEl) numEl.textContent = d.score === null ? '--' : String(d.score);
+        if (unitEl) unitEl.textContent = d.score === null ? '' : '%';
+        if (progEl) {
+          progEl.setAttribute('stroke', d.zone ? d.zone.color : '#343B41');
+          progEl.style.strokeDashoffset = String(d.score === null ? 100 : 100 - Math.max(d.score, 0.01));
+          progEl.style.opacity = d.score === null ? '0' : '1';
+        }
+        if (ringEl) {
+          ringEl.setAttribute('aria-label', d.score !== null && d.zone
+            ? 'Recuperação: ' + d.score + '%, zona ' + d.zone.label
+            : 'Recuperação: pontuação indisponível');
+          var glow = d.zoneKey === 'green' ? 'rgba(26,236,3,.14)'
+            : d.zoneKey === 'yellow' ? 'rgba(255,222,2,.15)'
+            : d.zoneKey === 'red' ? 'rgba(202,3,27,.18)'
+            : 'rgba(0,0,0,.38)';
+          ringEl.style.filter = 'drop-shadow(0 10px 28px ' + glow + ')';
+        }
+        if (descEl) descEl.textContent = d.statusText;
+        if (infoStatusEl) infoStatusEl.textContent = d.statusText;
+
+        pintarLinha('rdp-hrv', 'Variabilidade da FC', d.metrics.hrv, '');
+        pintarLinha('rdp-rhr', 'FC de Repouso', d.metrics.rhr, '');
+        pintarLinha('rdp-sleep', 'Desempenho do Sono', d.metrics.sleep, '%');
+
+        // Gráficos das Tendências da Semana (últimos 7 dias)
+        var tDays = d.trends.days;
+        desenharGraficoBarras('rdp-chart-recovery', tDays, {
+          key: 'recovery',
+          suffix: '%',
+          colorOf: function (item) { return item.zoneColor || '#8E99A4'; }
+        });
+        desenharGraficoLinha('rdp-chart-hrv', tDays, {
+          key: 'hrv',
+          color: '#67ACE0',
+          lineColor: '#5685AC',
+          labelColor: '#8BC2EE'
+        });
+        desenharGraficoLinha('rdp-chart-rhr', tDays, {
+          key: 'rhr',
+          color: '#67ACE0',
+          lineColor: '#5685AC',
+          labelColor: '#8BC2EE'
+        });
+        desenharGraficoBarras('rdp-chart-sleep', tDays, {
+          key: 'sleep',
+          suffix: '%',
+          color: '#79A3C2',
+          labelColor: '#9CC1DC'
+        });
+
+        preencherResumoTendencia('rdp-trend-summary-recovery', 'Recuperação', d.trends.summary.recovery, '%');
+        preencherResumoTendencia('rdp-trend-summary-hrv', 'Variabilidade da FC', d.trends.summary.hrv, ' ms');
+        preencherResumoTendencia('rdp-trend-summary-rhr', 'FC de Repouso', d.trends.summary.rhr, ' bpm');
+        preencherResumoTendencia('rdp-trend-summary-sleep', 'Desempenho do sono', d.trends.summary.sleep, '%');
+        return d;
+      }
+
+      function open(dataBase) {
+        if (!pagina) return;
+        gatilhoFoco = document.activeElement;
+        var inicial = ehDataValida(dataBase) ? dataBase : diaSelecionado();
+        janelaAtiva = new Date(inicial.getFullYear(), inicial.getMonth(), inicial.getDate(), 12);
+        diaFocado = janelaAtiva;
+        setInfoOpen(false);
+        render(inicial);
+        pagina.hidden = false;
+        pagina.scrollTop = 0;
+        ['app-header', 'main-content', 'app-bottom-nav'].forEach(function (id) {
+          var n = $(id);
+          if (n) n.inert = true;
+        });
+        document.body.style.overflow = 'hidden';
+        if (btnBack) btnBack.focus();
+      }
+
+      var PARES_TENDENCIAS = [
+        ['rdp-trend-btn-recovery', 'rdp-trend-summary-recovery'],
+        ['rdp-trend-btn-hrv', 'rdp-trend-summary-hrv'],
+        ['rdp-trend-btn-rhr', 'rdp-trend-summary-rhr'],
+        ['rdp-trend-btn-sleep', 'rdp-trend-summary-sleep']
+      ];
+
+      function fecharResumosTendencias() {
+        PARES_TENDENCIAS.forEach(function (par) {
+          var botao = $(par[0]);
+          var painel = $(par[1]);
+          if (painel) painel.hidden = true;
+          if (botao) botao.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      function close() {
+        if (!pagina || pagina.hidden) return;
+        setInfoOpen(false);
+        fecharResumosTendencias();
+        diaFocado = null;
+        janelaAtiva = null;
+        pagina.hidden = true;
+        ['app-header', 'main-content', 'app-bottom-nav'].forEach(function (id) {
+          var n = $(id);
+          if (n) n.inert = false;
+        });
+        document.body.style.overflow = '';
+        if (gatilhoFoco && typeof gatilhoFoco.focus === 'function' && document.contains(gatilhoFoco)) gatilhoFoco.focus();
+      }
+
+      PARES_TENDENCIAS.forEach(function (par) {
+        var botao = $(par[0]);
+        var painel = $(par[1]);
+        if (!botao || !painel) return;
+        botao.addEventListener('click', function () {
+          var proximo = painel.hidden;
+          painel.hidden = !proximo;
+          botao.setAttribute('aria-expanded', proximo ? 'true' : 'false');
+        });
+      });
+
+      if (btnBack) btnBack.addEventListener('click', close);
+      if (btnInfo) btnInfo.addEventListener('click', function () { setInfoOpen(infoPanel ? infoPanel.hidden : false); });
+      if (btnInfoClose) btnInfoClose.addEventListener('click', function () { setInfoOpen(false); if (btnInfo) btnInfo.focus(); });
+      if (pagina) pagina.addEventListener('click', function (event) { if (event.target === pagina) close(); });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape' || !pagina || pagina.hidden) return;
+        event.preventDefault();
+        if (infoPanel && !infoPanel.hidden) { setInfoOpen(false); if (btnInfo) btnInfo.focus(); return; }
+        close();
+      });
+
+      if (gatilho) {
+        gatilho.classList.add('cursor-pointer', 'active:scale-95', 'transition');
+        gatilho.setAttribute('role', 'button');
+        gatilho.tabIndex = 0;
+        gatilho.addEventListener('click', function () { open(); });
+        gatilho.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
+        });
+      }
+
+      function atualizarSeAberta() { if (pagina && !pagina.hidden) render(); }
+      ['loop-history-changed', 'loop-sleep-ready', 'loop-dashboard-day-changed'].forEach(function (ev) {
+        window.addEventListener(ev, atualizarSeAberta);
+      });
+      if (window.PerfData && typeof window.PerfData.on === 'function') {
+        try { window.PerfData.on('change', atualizarSeAberta); } catch (error) {}
+      }
+
+      return { open: open, close: close, render: render, compute: compute };
     })();
   </script>
   <script type="module" src="/src/App.tsx"></script>

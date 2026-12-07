@@ -4,13 +4,13 @@ Gerado por `node scripts/audit-interactive.mjs --write`. **Análise estática: n
 
 | Situação estática | Quantidade |
 |---|---:|
-| LIGADO (id referenciado em script) | 69 |
+| LIGADO (id referenciado em script) | 76 |
 | LINK/NAVEGAÇÃO | 10 |
 | LIGADO (data-atributo usado em script) | 5 |
 | NATIVO (submit de formulário) | 3 |
 | DESATIVADO (sem implementação; aviso visível) | 2 |
 | NATIVO (details/summary) | 1 |
-| **Total de elementos** | **90** |
+| **Total de elementos** | **97** |
 
 ## Elementos sem ligação estática (para revisão)
 
